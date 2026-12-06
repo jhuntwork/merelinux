@@ -63,6 +63,9 @@ if [ "$profile" = system ]; then
     # Keep the upstream trust configuration; only select the init provider.
     printf '\nsettings {\n    init-provider "dinit"\n}\n' >> "$root/mere/config.kdl"
     cp "$root/mere/config.kdl" "$inputs/effective-config.kdl"
+    # Create the system profile layout. Without it `install` leaves system
+    # activation deferred, and running as root is required to finish it.
+    "$mere" --root "$root" store init
 fi
 if [ -n "$previous" ]; then
     "$mere" --root "$root" profile apply "$inputs/requested-profile.kdl" -p "$profile"
