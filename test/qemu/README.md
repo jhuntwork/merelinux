@@ -200,9 +200,14 @@ stops. No recipes are built and no production services are replaced.
 
 Host requirements are Python 3.9 or later, a host-runnable Mere binary, an
 x86_64 host, QEMU with TCG/PC firmware, `mke2fs`, `e2fsck`, `debugfs`, `openssl`,
-and the `prepare-root` utilities listed above. No root privileges, host mounts,
-loop devices, KVM, or automatic host software installation are required. The
-packaged kernel needs the built-in disk/filesystem facilities described above.
+`bwrap`, and the `prepare-root` utilities listed above. QEMU, `openssl` and
+`bwrap` are available as the `qemu`, `openssl` and `bubblewrap` Mere packages.
+Activating the system profile and populating the disk with `mke2fs -d` need
+root, so unless it is already run as root the launcher re-executes itself under
+`bwrap --unshare-user --uid 0 --gid 0`. That needs unprivileged user namespaces
+but no real root privileges, host mounts, loop devices, KVM, or automatic host
+software installation. The packaged kernel needs the built-in disk/filesystem
+facilities described above.
 `QEMU` accepts one executable or wrapper path. `QEMU_TIMEOUT` is the deadline in
 seconds for each scenario (including both reboot cycles); `QEMU_DISK_MIB`
 defaults to 512 per disposable image.
