@@ -1,5 +1,0 @@
-LDFLAGS='--static'
-PREFIX='/usr'
-MANDIR='/usr/share/man'
-MANPAGER='less'
-CFLAGS="-W -Wall -Wmissing-prototypes -Wstrict-prototypes -Wwrite-strings -Wno-unused-parameter"
