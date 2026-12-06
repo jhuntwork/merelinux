@@ -212,7 +212,7 @@ facilities described above.
 seconds for each scenario (including both reboot cycles); `QEMU_DISK_MIB`
 defaults to 512 per disposable image.
 
-Three independent ext4 images exercise:
+Four independent ext4 images exercise:
 
 1. Boot from a read-only root through `/sbin/init`, authenticate through the
    packaged serial getty/login, check foundational mounts, runtime permissions,
@@ -223,6 +223,12 @@ Three independent ext4 images exercise:
 3. Fail a required fstab mount, wait for dinit's boot-failure menu, select `e`,
    reject an incorrect password, accept the fixture root password, and verify
    root identity and a working `dinitctl` before explicitly powering off.
+4. Log in as the unprivileged fixture user `pamtest` (same public password),
+   which exercises `pam_unix` and its setuid `unix_chkpwd` helper for a
+   non-root caller. Check that a wrong password is rejected and the getty offers
+   a new login, that `pam_nologin` refuses `pamtest` while `/run/nologin`
+   exists and still lets root in, and that `pamtest` can log in again once the
+   file is removed.
 
 QEMU has no network device and directly loads the packaged kernel, without an
 initramfs or bootloader. Each image must pass `e2fsck -fn` before and after boot;

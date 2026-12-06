@@ -34,15 +34,116 @@ def fsck(disk, log):
         run(["e2fsck", "-fn", str(disk)], output)
 
 
-def dialogue(qemu, kernel, disk, case, output, timeout, root_mode):
+def qemu_command(qemu, kernel, disk, root_mode, reboots):
     rootflags = "ro,noload" if root_mode == "overlay" else "ro"
     command = [qemu, "-accel", "tcg,thread=single", "-m", "512", "-smp", "1",
                "-nodefaults", "-display", "none", "-serial", "stdio", "-monitor", "none",
                "-nic", "none", "-kernel", str(kernel), "-drive",
                f"file={disk},format=raw,if=ide", "-append",
                "console=ttyS0 root=/dev/sda rootfstype=ext4 rootflags=" + rootflags + " init=/sbin/init panic=-1"]
-    if case not in ("reboot", "lifecycle"):
+    if not reboots:
         command += ["-no-reboot"]
+    return command
+
+
+def pam_dialogue(qemu, kernel, disk, output, timeout, root_mode):
+    """Log in through the serial getty as an unprivileged user and exercise the login PAM stack."""
+    command = qemu_command(qemu, kernel, disk, root_mode, reboots=False)
+    with output.open("wb") as log, subprocess.Popen(
+            command, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+            stderr=subprocess.STDOUT) as proc:
+        selector = selectors.DefaultSelector()
+        selector.register(proc.stdout, selectors.EVENT_READ)
+        state = {"pending": b"", "transcript": b""}
+        deadline = time.monotonic() + timeout
+
+        def send(text):
+            proc.stdin.write(text.encode())
+            proc.stdin.flush()
+
+        def expect(*tokens):
+            """Consume output through the first token that appears; return that token."""
+            targets = [token.encode() for token in tokens]
+            while True:
+                found = [(state["pending"].find(t), t) for t in targets if t in state["pending"]]
+                if found:
+                    pos, token = min(found)
+                    state["pending"] = state["pending"][pos + len(token):]
+                    return token.decode()
+                if time.monotonic() > deadline:
+                    raise RuntimeError(f"pam: timed out waiting for {tokens}")
+                for key, _ in selector.select(0.2):
+                    chunk = os.read(key.fd, 65536)
+                    if not chunk:
+                        raise RuntimeError(f"pam: QEMU closed output while waiting for {tokens}")
+                    log.write(chunk)
+                    log.flush()
+                    state["transcript"] += chunk
+                    state["pending"] += chunk
+
+        def login(user, password):
+            expect("login:")
+            send(user + "\n")
+            expect("Password:")
+            send(password + "\n")
+
+        try:
+            # An unprivileged login must reach unix_chkpwd, the setuid shadow helper.
+            login("pamtest", PASSWORD)
+            expect("$ ")
+            send("printf 'PAM_%s_%s\\n' UID $(id -u)\n")
+            expect("PAM_UID_1000")
+            send("exit\n")
+            # A wrong password is rejected and the getty offers a new login.
+            login("pamtest", "incorrect-guest-password")
+            expect("Login incorrect")
+            # pam_nologin refuses unprivileged logins while /run/nologin exists.
+            login("root", PASSWORD)
+            expect("# ")
+            send("printf 'closed for the PAM test\\n' > /run/nologin && exit\n")
+            expect("login:")
+            send("pamtest\n")
+            if expect("Password:", "closed for the PAM test") == "Password:":
+                send(PASSWORD + "\n")
+                expect("closed for the PAM test")
+            expect("Login incorrect")
+            # Root remains exempt; reopen logins and check an unprivileged login again.
+            login("root", PASSWORD)
+            expect("# ")
+            send("rm /run/nologin && exit\n")
+            login("pamtest", PASSWORD)
+            expect("$ ")
+            send("exit\n")
+            login("root", PASSWORD)
+            expect("# ")
+            send("printf 'PACKAGED_%s_PASS\\n' PAM && /sbin/shutdown -p\n")
+            while proc.poll() is None:
+                if time.monotonic() > deadline:
+                    raise RuntimeError("pam: timed out waiting for shutdown")
+                for key, _ in selector.select(0.2):
+                    chunk = os.read(key.fd, 65536)
+                    if not chunk:
+                        selector.unregister(key.fileobj)
+                        continue
+                    log.write(chunk)
+                    state["transcript"] += chunk
+                if not selector.get_map():
+                    break
+            if proc.wait() != 0:
+                raise RuntimeError(f"pam: QEMU exited {proc.returncode}")
+        finally:
+            selector.close()
+            if proc.poll() is None:
+                proc.kill()
+                proc.wait()
+        text = state["transcript"].decode(errors="replace")
+        for marker in ("PACKAGED_PAM_PASS", "Issuing shutdown via kernel", "reboot: Power down"):
+            if marker not in text:
+                raise RuntimeError(f"pam: missing {marker}")
+
+
+def dialogue(qemu, kernel, disk, case, output, timeout, root_mode):
+    command = qemu_command(qemu, kernel, disk, root_mode, reboots=case in ("reboot", "lifecycle"))
     with output.open("wb") as log, subprocess.Popen(
             command, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
             stderr=subprocess.STDOUT) as proc:
@@ -217,16 +318,19 @@ def main():
             if not target.startswith("/mere/store/"):
                 raise RuntimeError("Expected packaged kernel store link")
             kernel = root / target.lstrip("/")
-            for name in ("proc", "sys", "dev", "run", "tmp", "root", "home", "mnt/test", "var/log"):
+            for name in ("proc", "sys", "dev", "run", "tmp", "root", "home", "mnt/test", "var/log", "home/pamtest"):
                 (root / name).mkdir(parents=True, exist_ok=True)
             password_hash = subprocess.check_output(
                 ["openssl", "passwd", "-6", "-salt", "mereboot", "-stdin"],
                 input=(PASSWORD + "\n").encode()).decode().strip()
             write(root, "etc/mere-boot.conf",
                   f"root-mode = {root_mode}\noverlay-storage = tmpfs\n")
-            write(root, "etc/passwd", "root:x:0:0:Test root:/root:/bin/sh\n")
-            write(root, "etc/group", (HERE / "boot-fixtures/group").read_text())
-            write(root, "etc/shadow", f"root:{password_hash}:19000:0:99999:7:::\n", 0o600)
+            # An unprivileged account for the pam case; it shares the fixture password.
+            write(root, "etc/passwd", "root:x:0:0:Test root:/root:/bin/sh\n"
+                  "pamtest:x:1000:1000:PAM test:/home/pamtest:/bin/sh\n")
+            write(root, "etc/group", (HERE / "boot-fixtures/group").read_text() + "pamtest:x:1000:\n")
+            write(root, "etc/shadow", f"root:{password_hash}:19000:0:99999:7:::\n"
+                  f"pamtest:{password_hash}:19000:0:99999:7:::\n", 0o600)
             write(root, "etc/hostname", "mere-boot-test\n")
             for source in (HERE / "boot-fixtures").iterdir():
                 write(root, "etc/boot-test/" + source.name, source.read_text())
@@ -244,7 +348,7 @@ def main():
                 sys.dont_write_bytecode = True
                 from lifecycle import prepare
                 prepare(mere, root, inputs, HERE)
-            cases = ("lifecycle",) if lifecycle else ("boot", "reboot", "recovery")
+            cases = ("lifecycle",) if lifecycle else ("boot", "reboot", "recovery", "pam")
             for case in cases:
                 case_dir = results / case
                 case_dir.mkdir()
@@ -260,7 +364,10 @@ def main():
                 fsck(disk, case_dir / "before.fsck")
                 # Preserve a postmortem filesystem report even if dialogue fails.
                 try:
-                    dialogue(qemu, kernel, disk, case, case_dir / "serial.log", timeout, root_mode)
+                    if case == "pam":
+                        pam_dialogue(qemu, kernel, disk, case_dir / "serial.log", timeout, root_mode)
+                    else:
+                        dialogue(qemu, kernel, disk, case, case_dir / "serial.log", timeout, root_mode)
                 finally:
                     fsck(disk, case_dir / "after.fsck")
                 stops = subprocess.check_output(
