@@ -1,6 +1,6 @@
 recipe {
     name "curl"
-    version "8.19.0"
+    version "8.23.0"
     release 1
     description "A command-line tool for transferring data with URL syntax"
     url "https://curl.se"
@@ -19,7 +19,7 @@ recipe {
 }
 
 source "https://curl.se/download/curl-${recipe.version}.tar.bz2" {
-    blake3 "26aac2c427e3682d60abaf5d957fc9b35839391826422543d6ae3460b3094f3f"
+    blake3 "f49e0138eb4d50370be1b4985d50d6a6e81c27bd797407711b004d82985a0dc9"
 }
 
 build {
