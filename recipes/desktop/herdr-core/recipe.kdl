@@ -1,6 +1,6 @@
 recipe {
     name "herdr-core"
-    version "0.1.20"
+    version "0.1.23"
     release 1
     description "Persistent terminal and coding-agent runtime for Herdr"
     url "https://github.com/herdrdev/herdr-core"
@@ -15,9 +15,9 @@ recipe {
             "zig=0.16.0"
 }
 
-source "https://github.com/herdrdev/herdr-core/archive/f0828f1e40fac656a5bac077e20c605d38760164.tar.gz" {
+source "https://github.com/herdrdev/herdr-core/archive/d21484342a1431b018f41e753b328ad049983649.tar.gz" {
     save-as "herdr-core-${recipe.version}.tar.gz"
-    blake3 "b0747026b533416eb0ed02ceee5db9f6d67defce1218577897857b794fc5f21f"
+    blake3 "c6d2e524b36970ef466a5ae3f8fd00020e6929fab5db089d44b1584c9fe9a2d0"
 }
 
 source "https://github.com/ghostty-org/ghostty/archive/291fd050b9e9c293c8adb6a140742649b7e42d3a.tar.gz" {
@@ -36,9 +36,11 @@ prepare {
 build {
     script r#"
         unset DESTDIR
-        cargo build --release --locked \
+        cargo rustc --release --locked --package herdr-core \
             --target "${recipe.arch}-unknown-linux-musl" \
-            --bin herdr-core
+            --bin herdr-core -- \
+            -C target-feature=+crt-static \
+            -C link-arg=-static
     "#
 }
 
