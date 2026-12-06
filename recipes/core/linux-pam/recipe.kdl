@@ -1,12 +1,13 @@
 recipe {
     name "linux-pam"
-    version "1.7.2"
-    release 2
+    version "1.7.4"
+    release 1
     description "Pluggable Authentication Modules for Linux"
     url "https://github.com/linux-pam/linux-pam"
     licenses "BSD"
     archs "aarch64" "x86_64"
-    depends "linux-headers" \
+    depends "libxcrypt-dev" \
+            "linux-headers" \
             "llvm" \
             "make" \
             "meson" \
@@ -20,16 +21,13 @@ recipe {
 }
 
 source "https://github.com/linux-pam/linux-pam/releases/download/v${recipe.version}/Linux-PAM-${recipe.version}.tar.xz" {
-    blake3 "05b8e0d0831baa13ff3b3b40666440b56af98dcdb475818faee106f0593a6770"
+    blake3 "7d151f8fe0e98c0ca0a437f20df0ac77c99a444d6549eaed8a054d4eefa6c23a"
 }
 source "use-utmpx.patch" {
     blake3 "44514e4c535318cb3d944ddcb6d76a68a46028defced01610f26a974a2d82338"
 }
 source "add-missing-headers.patch" {
-    blake3 "9b57c9b5f7d2c6bfca79af4c200911d38664c7da632d30be5df45b3c6c63c053"
-}
-source "https://git.adelielinux.org/adelie/packages/-/raw/e455e0062fe267cb758faf98926887b8d3a70eb2/system/linux-pam/fix-compat.patch" {
-    blake3 "4243a2956a6d60e87692f41bb4be0fd020ed28cd057260967fae4b225d478031"
+    blake3 "17cda6f8ad417b105411c75af6bc038ed4354c13a4c8a1f3a170e5d8f8572f84"
 }
 source "other" {
     blake3 "503250bdf82d64cd71f2b9c7a59bdbb50a4c84a680567802ad3175214643350b"
@@ -51,7 +49,6 @@ prepare {
     script r#"
         patch -Np1 -i "${MERE_SOURCES_DIR}/use-utmpx.patch"
         patch -Np1 -i "${MERE_SOURCES_DIR}/add-missing-headers.patch"
-        patch -Np1 -i "${MERE_SOURCES_DIR}/fix-compat.patch"
     "#
 }
 
