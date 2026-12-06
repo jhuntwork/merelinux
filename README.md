@@ -16,12 +16,9 @@ practical.
 
 ## Repository Status
 
-Mere Linux is currently in transition between two recipe formats:
-
-- `legacy-packages/` contains the older `PKGBUILD`-based package
-  definitions.
-- New recipes are being developed in KDL format for the newer `mere`
-  tooling.
+Packages are defined as KDL recipes for the `mere` tooling. The older
+`PKGBUILD`-based definitions were removed from the tree; they remain in git
+history.
 
 ## Repository Layout
 
