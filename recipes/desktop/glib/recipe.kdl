@@ -1,7 +1,7 @@
 recipe {
     name "glib"
-    version "2.84.4"
-    release 5
+    version "2.90.2"
+    release 1
     description "Low-level core library that forms the basis for GTK and GNOME"
     url "https://www.gtk.org/"
     archs "aarch64" "x86_64"
@@ -20,8 +20,8 @@ recipe {
             "zlib-ng-dev"
 }
 
-source "https://download.gnome.org/sources/glib/2.84/glib-${recipe.version}.tar.xz" {
-    blake3 "70294d9ceda0e07b341e2e319ca6a9b7541acdd4c12b0556f0bbaca4a8741156"
+source "https://download.gnome.org/sources/glib/2.90/glib-${recipe.version}.tar.xz" {
+    blake3 "3e29d936c2e1ed945116cbcbbef33f20ce0ed503af8ffa4069a0e0db237878f1"
 }
 
 build {
