@@ -191,7 +191,7 @@ QEMU_TIMEOUT=180 sh test/qemu/packaged-boot-smoke /absolute/path/to/mere \
 ```
 
 This x86_64 launcher installs the published `linux`, `busybox`, `dinit`, `shadow`,
-`mdevd`, and `mere-boot` packages into a fresh **system** profile with the dinit
+`mdevd`, `mere-boot`, and `dbus` packages into a fresh **system** profile with the dinit
 provider selected. Mere activates their `/etc` defaults and generates their
 service definitions. The launcher keeps the packaged boot graph and helpers;
 it adds only machine configuration, an optional serial login, and a test service
@@ -212,7 +212,7 @@ facilities described above.
 seconds for each scenario (including both reboot cycles); `QEMU_DISK_MIB`
 defaults to 512 per disposable image.
 
-Four independent ext4 images exercise:
+Five independent ext4 images exercise:
 
 1. Boot from a read-only root through `/sbin/init`, authenticate through the
    packaged serial getty/login, check foundational mounts, runtime permissions,
@@ -229,6 +229,10 @@ Four independent ext4 images exercise:
    a new login, that `pam_nologin` refuses `pamtest` while `/run/nologin`
    exists and still lets root in, and that `pamtest` can log in again once the
    file is removed.
+5. Start the packaged `dbus` service through dinit, wait for the system bus
+   socket, and check that root and `pamtest` can both call `ListNames` on it.
+   The fixture adds a `messagebus` account, which the daemon needs to drop
+   privileges; Mere does not create accounts.
 
 QEMU has no network device and directly loads the packaged kernel, without an
 initramfs or bootloader. Each image must pass `e2fsck -fn` before and after boot;
