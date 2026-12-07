@@ -266,6 +266,8 @@ Five independent ext4 images exercise:
    file is removed.
 5. Start the packaged `dbus` service through dinit, wait for the system bus
    socket, and check that root and `pamtest` can both call `ListNames` on it.
+   As `pamtest`, also start a fresh session with the packaged default config
+   via `dbus-run-session` and call `ListNames` on the session bus.
    The fixture adds a `messagebus` account, which the daemon needs to drop
    privileges; Mere does not create accounts.
 

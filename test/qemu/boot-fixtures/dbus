@@ -1,5 +1,5 @@
 #!/bin/sh
-# Start the packaged system bus through dinit and exchange messages with it.
+# Exercise the packaged system bus and an unprivileged session bus.
 set -eu
 export PATH=/bin:/sbin:/usr/bin:/usr/sbin
 dinitctl start dbus
@@ -15,6 +15,10 @@ call='dbus-send --system --print-reply --dest=org.freedesktop.DBus /org/freedesk
 # Root and an unprivileged user both reach the bus and see the bus name.
 $call | grep -q '"org.freedesktop.DBus"'
 su pamtest -c "DBUS_SYSTEM_BUS_ADDRESS=$DBUS_SYSTEM_BUS_ADDRESS $call" | grep -q '"org.freedesktop.DBus"'
+# Launch a fresh session with the installed default configuration. The system
+# bus checks above use an explicit address and cannot detect build-path leaks.
+su pamtest -c 'unset DBUS_SESSION_BUS_ADDRESS; exec dbus-run-session -- dbus-send --session --print-reply --dest=org.freedesktop.DBus /org/freedesktop/DBus org.freedesktop.DBus.ListNames' |
+    grep -q '"org.freedesktop.DBus"'
 # The daemon is still serving after the exchanges.
 dinitctl is-started dbus
 printf 'PACKAGED_%s_PASS\n' DBUS
