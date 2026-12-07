@@ -1,0 +1,89 @@
+#!/bin/sh
+# Boot a disposable guest and test one signed x86_64 candidate package.
+set -eu
+if [ "$#" -lt 9 ] || [ "$8" != -- ]; then
+    printf 'Usage: %s ABSOLUTE_MERE NEW_ABSOLUTE_RESULTS REPO PUBLIC_KEY PACKAGE VERSION-RELEASE ARCHIVE_SHA256 -- COMMAND [ARG ...]\n' "$0" >&2
+    exit 2
+fi
+mere=$1
+results=$2
+repo=$3
+key=$4
+package=$5
+version_release=$6
+expected_hash=$7
+shift 8
+fail() { printf '%s\n' "$1" >&2; exit 2; }
+case $mere in /*) ;; *) fail 'Mere binary path must be absolute' ;; esac
+case $results in /*) ;; *) fail 'Results path must be absolute' ;; esac
+[ -x "$mere" ] || fail 'Mere binary is not executable'
+[ "$(uname -m)" = x86_64 ] || fail 'Candidate smoke test requires an x86_64 host'
+for tool in readelf sha256sum grep; do
+    command -v "$tool" >/dev/null 2>&1 || fail "Missing host utility: $tool"
+done
+case $package in ''|[!a-z0-9]*|*[!a-z0-9._+-]*) fail 'Invalid package name' ;; esac
+case $version_release in *[!A-Za-z0-9._+~:-]*) fail 'Invalid version-release' ;; esac
+printf '%s\n' "$version_release" | grep -Eq '^.+-[0-9]+$' || fail 'Expected version-release (e.g. 3.5.3-1)'
+case $expected_hash in *[!0-9a-f]*) fail 'Invalid archive SHA-256' ;; esac
+[ "${#expected_hash}" -eq 64 ] || fail 'Invalid archive SHA-256'
+# Pass exact argv as data, not as shell source. Empty arguments are valid.
+[ -n "$1" ] || fail 'Guest command must not be empty'
+newline='
+'
+for arg do
+    case $arg in *"$newline"*) fail 'Guest arguments must not contain newlines' ;; esac
+done
+archive=
+for file in "$repo"/packages/"$package-$version_release-x86_64-"*.pkg.tar.zst; do
+    [ -f "$file" ] || continue
+    [ -z "$archive" ] || fail 'More than one candidate archive matches the requested identity'
+    archive=$file
+done
+[ -n "$archive" ] || fail 'No candidate archive matches the requested identity'
+archive_name=${archive##*/}
+content_id=${archive_name#"$package-$version_release-x86_64-"}
+content_id=${content_id%.pkg.tar.zst}
+case $content_id in *[!0-9a-f]*) fail 'Invalid archive content ID' ;; esac
+[ "${#content_id}" -eq 64 ] || fail 'Invalid archive content ID'
+for file in "$repo/repo.db" "$repo/repo.db.sig" "$key"; do
+    [ -f "$file" ] && [ -r "$file" ] || fail "Missing readable input: $file"
+done
+work=$(mktemp -d)
+trap 'rm -rf "$work"' 0
+trap 'exit 130' INT
+trap 'exit 143' TERM
+readelf -l "$mere" > "$work/mere.elf"
+if grep -q INTERP "$work/mere.elf"; then
+    fail 'Candidate smoke test requires a static Mere binary'
+fi
+# Copy only the selected archive. A different version in the repository index
+# cannot be installed, and the guest is not given an upstream fallback repo.
+mkdir -p "$work/repo/packages"
+cp "$archive" "$work/repo/packages/"
+cp "$repo/repo.db" "$repo/repo.db.sig" "$work/repo/"
+cp "$key" "$work/candidate.pub"
+# The current Mere Ed25519 public-key file is a 16-byte header plus a 32-byte
+# public key. `dev key fingerprint` also accepts secret-key files; reject
+# those before copying anything into the guest or the retained results.
+[ "$(wc -c < "$work/candidate.pub")" -eq 48 ] || fail 'Expected a Mere Ed25519 public-key file'
+( cd "$work/repo" && sha256sum repo.db repo.db.sig "packages/$archive_name" ) > "$work/repo.sha256"
+printf '%s  packages/%s\n' "$expected_hash" "$archive_name" > "$work/archive.sha256"
+( cd "$work/repo" && sha256sum -c "$work/archive.sha256" ) || fail 'Candidate archive SHA-256 mismatch'
+fingerprint_output=$("$mere" --no-color dev key fingerprint "$work/candidate.pub")
+fingerprint=${fingerprint_output##*: }
+case $fingerprint in *[!0-9a-f]*) fail 'Invalid repository public key fingerprint' ;; esac
+[ "${#fingerprint}" -eq 64 ] || fail 'Invalid repository public key fingerprint'
+printf 'repo "local" {\n    url "file:///candidate/repo"\n    trusted-fingerprints "%s"\n}\n' "$fingerprint" > "$work/config.kdl"
+printf 'profile {\n    package "%s"\n}\n' "$package" > "$work/profile.kdl"
+printf '%s\n' "$@" > "$work/argv"
+MERE_CANDIDATE_INPUTS=$work
+MERE_GUEST_TESTS=0 MERE_BOOT_TESTS=0
+export MERE_CANDIDATE_INPUTS MERE_GUEST_TESTS MERE_BOOT_TESTS
+script_dir=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+# mke2fs preserves staged ownership. Map the invoking user to guest UID 0
+# so setuid programs in the guest (including BusyBox) retain the right owner.
+if [ "$(id -u)" -ne 0 ]; then
+    unshare --user --map-root-user sh "$script_dir/dinit-smoke" "$mere" "$results"
+else
+    sh "$script_dir/dinit-smoke" "$mere" "$results"
+fi

@@ -183,6 +183,41 @@ rejected before boot. As with `dinit-smoke`, host replay still needs network
 access and repository retention; guest execution is offline. The fixture tests
 Mere shell/build behavior, not production service integration or bootloader setup.
 
+## Locally built candidate package smoke test
+
+```sh
+QEMU_TIMEOUT=120 sh test/qemu/candidate-smoke \
+    /absolute/path/to/static/mere /absolute/new/candidate-results \
+    /path/to/signed/local/repo /path/to/signing-public-key.pub \
+    htop 3.5.3-1 "$archive_sha256" -- /usr/bin/htop --version
+```
+
+Supply the signed local development repository produced by `mere dev import`
+(`repo.db`, `repo.db.sig`, and `packages/`), its public key, the package name and
+exact `version-release`, and the expected lowercase SHA-256 of the x86_64
+archive from the build. The launcher requires exactly one matching archive,
+checks its digest before boot, and copies only that archive and the signed
+metadata. It never needs the private key.
+
+The disposable guest boots with the normal published `linux`, `busybox`, and
+`dinit` packages. Host preparation may use the network; the guest has no network
+device. Inside the guest, only the supplied local repository is configured for
+candidate resolution. Mere verifies signatures, installs the candidate into a
+fresh shell profile, and executes the command as exact argv (arguments may be
+empty but cannot contain newlines). No published package can satisfy the
+candidate request. This mode is for one package that can resolve from that
+repository without additional archives. Use a command whose exit status checks
+what you care about; the launcher does not interpret the command's output.
+
+The x86_64 host needs the disk-backed smoke-test tools, `readelf`, and, if not
+root, `unshare` with unprivileged user namespaces so the staged guest's files are
+owned by guest UID 0. No host mounts, KVM, or loop devices are required. Set
+`QEMU_DISK_SIZE` if the candidate does not fit in the default disposable disk.
+The results directory retains `setup.log`, `serial.log`, and `inputs/` with the
+boot package identities, boot/tool hashes or versions, candidate archive digest,
+signed repository hashes, public key, profile, and exact command arguments.
+Success requires `CANDIDATE_PACKAGE_SMOKE_PASS` and a clean guest power-off.
+
 ## Published boot contract
 
 ```sh

@@ -1,0 +1,20 @@
+#!/bin/sh
+# Run in the offline dinit guest after the normal boot probe.
+set -eu
+export PATH=/bin:/sbin:/usr/bin:/usr/sbin
+export HOME=/root
+mkdir -p "$HOME"
+cd /candidate/repo
+sha256sum -c /candidate/repo.sha256
+sha256sum -c /candidate/archive.sha256
+cd /
+# Trust only the supplied signed development repository during resolution.
+cp /candidate/candidate.pub /mere/keys/candidate.pub
+cp /candidate/config.kdl /mere/config.kdl
+set --
+while IFS= read -r arg; do
+    set -- "$@" "$arg"
+done < /candidate/argv
+[ "$#" -gt 0 ]
+/bin/mere shell /candidate/profile.kdl -- "$@"
+printf 'CANDIDATE_PACKAGE_SMOKE_PASS\n'
