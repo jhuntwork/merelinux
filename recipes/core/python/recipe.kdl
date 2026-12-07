@@ -1,7 +1,7 @@
 recipe {
     name "python"
-    version "3.14.3"
-    release 9
+    version "3.14.10"
+    release 1
     description "A clear and powerful object-oriented programming language,"
     url "http://www.python.org"
     licenses "Python"
@@ -23,7 +23,7 @@ recipe {
 }
 
 source "https://www.python.org/ftp/python/${recipe.version}/Python-${recipe.version}.tar.xz" {
-    blake3 "782598f0ec0052f0b24b33b98495d126d4eca3bd4ceba513719e2876c1dca034"
+    blake3 "54999e3124fd36ddfe0b2e89ae2d0657383b2a652fc8e52cfbd7ce9f1415e86c"
 }
 
 source "musl-find_library.patch" {
@@ -51,10 +51,20 @@ build {
 
 install {
     script r#"
-        make DESTDIR="${DESTDIR}" install
+        make DESTDIR="${DESTDIR}" ENSUREPIP=no install
+        # Stage upstream's bundled pip without importing the build profile's
+        # site-packages or trying to upgrade its read-only pip installation.
+        set -- Lib/ensurepip/_bundled/pip-*.whl
+        [ "$#" -eq 1 ] && [ -f "$1" ] || return 1
+        PIP_CONFIG_FILE=/dev/null PYTHONPATH="$1" ./python -s -S -m pip --isolated install \
+            --ignore-installed --no-index --no-deps --no-compile \
+            --root "${DESTDIR}" --prefix /usr "$1"
+        # Wheel entry points normally refer to the interpreter that ran pip.
+        for entry in pip pip3 pip3.14; do
+            sed -i '1s|^#!.*|#!/usr/bin/python3.14|' "${DESTDIR}/usr/bin/${entry}"
+        done
         cd "${DESTDIR}" || return 1
         ln -s "python3.14" usr/bin/python
-        ln -s "pip3" usr/bin/pip
         find . -name "*.pyc" -delete -o -name "*.pyo" -delete
         find . -name 'test' -type d -exec rm -rf '{}' + || true
         cat > usr/lib/python3.14/site-packages/sitecustomize.py << EOF
