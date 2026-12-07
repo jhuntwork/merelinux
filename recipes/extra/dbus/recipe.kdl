@@ -1,7 +1,7 @@
 recipe {
     name "dbus"
-    version "1.16.2"
-    release 4
+    version "1.16.4"
+    release 1
     description "A message bus system for inter-process communication"
     url "https://www.freedesktop.org/wiki/Software/dbus/"
     licenses "AFL-2.1" "GPL-2.0-or-later"
@@ -16,7 +16,7 @@ recipe {
 }
 
 source "https://dbus.freedesktop.org/releases/dbus/dbus-${recipe.version}.tar.xz" {
-    blake3 "b1d1f22858a8f04665e5dca29d194f892620f00fd3e3f4e89dd208e78868436e"
+    blake3 "18ade2eb75232a207dbeb5ee46f8798c8121545429c5198c1ff68adbf4e36581"
 }
 
 source "mere-dbus-session" {
