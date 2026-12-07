@@ -1,7 +1,7 @@
 recipe {
     name "dbus"
     version "1.16.4"
-    release 1
+    release 2
     description "A message bus system for inter-process communication"
     url "https://www.freedesktop.org/wiki/Software/dbus/"
     licenses "AFL-2.1" "GPL-2.0-or-later"
@@ -74,7 +74,7 @@ package "dbus" {
 
     service "dbus" {
         type "daemon"
-        command "if { install -d /run/dbus } dbus-daemon --system --nofork --nopidfile --nosyslog --address=unix:path=/run/dbus/system_bus_socket"
+        command "/bin/sh" "-c" "install -d /run/dbus && exec dbus-daemon --system --nofork --nopidfile --nosyslog --address=unix:path=/run/dbus/system_bus_socket"
     }
 }
 
