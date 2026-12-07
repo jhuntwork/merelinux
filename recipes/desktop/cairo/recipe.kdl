@@ -1,7 +1,7 @@
 recipe {
     name "cairo"
-    version "1.18.4"
-    release 3
+    version "1.18.6"
+    release 1
     description "2D graphics library with support for multiple output devices"
     url "https://cairographics.org/"
     archs "aarch64" "x86_64"
@@ -30,7 +30,7 @@ recipe {
 }
 
 source "https://cairographics.org/releases/cairo-${recipe.version}.tar.xz" {
-    blake3 "b9fa14e02f85ec4e72396c62236c98502d04dbbdf8daf01ab9557a1c7aa7106e"
+    blake3 "3dc49c3c82b45347bec4bd44f9d6992bddca40fb7b72d5b10bd2baad70642f03"
 }
 
 build {
