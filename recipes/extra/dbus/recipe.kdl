@@ -1,7 +1,7 @@
 recipe {
     name "dbus"
     version "1.16.4"
-    release 2
+    release 3
     description "A message bus system for inter-process communication"
     url "https://www.freedesktop.org/wiki/Software/dbus/"
     licenses "AFL-2.1" "GPL-2.0-or-later"
@@ -21,6 +21,10 @@ source "https://dbus.freedesktop.org/releases/dbus/dbus-${recipe.version}.tar.xz
 
 source "mere-dbus-session" {
     blake3 "9c7a07804c1efa86b1ad6290cdbca13dcae2d57cd5d94ec44e6bc575edc43575"
+}
+
+source "mere-dbus-system" {
+    blake3 "ffe3c281fe2c54a96415f6f65d474a74cf41207e1771d3cac5cbe9175ffeddd8"
 }
 
 build {
@@ -62,6 +66,8 @@ install {
 
         install -Dm755 "${MERE_SOURCES_DIR}/mere-dbus-session" \
             "${DESTDIR}/usr/bin/mere-dbus-session"
+        install -Dm755 "${MERE_SOURCES_DIR}/mere-dbus-system" \
+            "${DESTDIR}/usr/libexec/mere-dbus-system"
     "#
 }
 
@@ -74,7 +80,7 @@ package "dbus" {
 
     service "dbus" {
         type "daemon"
-        command "/bin/sh" "-c" "install -d /run/dbus && exec dbus-daemon --system --nofork --nopidfile --nosyslog --address=unix:path=/run/dbus/system_bus_socket"
+        command "/usr/libexec/mere-dbus-system"
     }
 }
 
