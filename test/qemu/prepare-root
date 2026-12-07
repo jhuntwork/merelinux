@@ -71,7 +71,7 @@ if [ -n "$previous" ]; then
     "$mere" --root "$root" profile apply "$inputs/requested-profile.kdl" -p "$profile"
 else
     if [ "$profile" = system ]; then
-        "$mere" --root "$root" install -p system linux busybox dinit shadow mdevd mere-boot
+        "$mere" --root "$root" install -p system linux busybox dinit shadow mdevd mere-boot dbus
     elif [ "${MERE_GUEST_TESTS:-0}" = 1 ]; then
         "$mere" --root "$root" install -p guest linux busybox dinit zstd
     else

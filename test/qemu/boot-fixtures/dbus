@@ -1,0 +1,20 @@
+#!/bin/sh
+# Start the packaged system bus through dinit and exchange messages with it.
+set -eu
+export PATH=/bin:/sbin:/usr/bin:/usr/sbin
+dinitctl start dbus
+dinitctl is-started dbus
+# dinit counts a process service as started once it is spawned; wait for the socket.
+for _ in 1 2 3 4 5 6 7 8 9 10; do
+    [ -S /run/dbus/system_bus_socket ] && break
+    sleep 1
+done
+[ -S /run/dbus/system_bus_socket ] || { echo 'dbus socket did not appear'; exit 1; }
+export DBUS_SYSTEM_BUS_ADDRESS=unix:path=/run/dbus/system_bus_socket
+call='dbus-send --system --print-reply --dest=org.freedesktop.DBus /org/freedesktop/DBus org.freedesktop.DBus.ListNames'
+# Root and an unprivileged user both reach the bus and see the bus name.
+$call | grep -q '"org.freedesktop.DBus"'
+su pamtest -c "DBUS_SYSTEM_BUS_ADDRESS=$DBUS_SYSTEM_BUS_ADDRESS $call" | grep -q '"org.freedesktop.DBus"'
+# The daemon is still serving after the exchanges.
+dinitctl is-started dbus
+printf 'PACKAGED_%s_PASS\n' DBUS

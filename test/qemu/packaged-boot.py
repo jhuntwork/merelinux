@@ -14,7 +14,7 @@ import time
 
 HERE = Path(__file__).resolve().parent
 PASSWORD = "mere-guest-test"  # Public fixture credential; never use on a real system.
-PACKAGES = {"linux", "busybox", "dinit", "shadow", "mdevd", "mere-boot"}
+PACKAGES = {"linux", "busybox", "dinit", "shadow", "mdevd", "mere-boot", "dbus"}
 
 
 def run(args, log=None, **kwargs):
@@ -46,100 +46,127 @@ def qemu_command(qemu, kernel, disk, root_mode, reboots):
     return command
 
 
+class Console:
+    """A guest serial console driven by expect/send, for scripted scenarios."""
+
+    def __init__(self, qemu, kernel, disk, output, timeout, root_mode, name):
+        self.command = qemu_command(qemu, kernel, disk, root_mode, reboots=False)
+        self.output, self.name = output, name
+        self.deadline = time.monotonic() + timeout
+        self.pending = b""
+        self.transcript = b""
+
+    def __enter__(self):
+        self.log = self.output.open("wb")
+        self.proc = subprocess.Popen(self.command, stdin=subprocess.PIPE,
+                                     stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+        self.selector = selectors.DefaultSelector()
+        self.selector.register(self.proc.stdout, selectors.EVENT_READ)
+        return self
+
+    def __exit__(self, *exc):
+        self.selector.close()
+        if self.proc.poll() is None:
+            self.proc.kill()
+        self.proc.wait()
+        self.proc.stdin.close()
+        self.proc.stdout.close()
+        self.log.close()
+
+    def _read(self):
+        """Read available output; return False once QEMU closes its output."""
+        if time.monotonic() > self.deadline:
+            raise RuntimeError(f"{self.name}: timed out")
+        for key, _ in self.selector.select(0.2):
+            chunk = os.read(key.fd, 65536)
+            if not chunk:
+                self.selector.unregister(key.fileobj)
+                return False
+            self.log.write(chunk)
+            self.log.flush()
+            self.transcript += chunk
+            self.pending += chunk
+        return True
+
+    def send(self, text):
+        self.proc.stdin.write(text.encode())
+        self.proc.stdin.flush()
+
+    def expect(self, *tokens):
+        """Consume output through the first token that appears; return that token."""
+        targets = [token.encode() for token in tokens]
+        while True:
+            found = [(self.pending.find(t), t) for t in targets if t in self.pending]
+            if found:
+                pos, token = min(found)
+                self.pending = self.pending[pos + len(token):]
+                return token.decode()
+            if not self._read():
+                raise RuntimeError(f"{self.name}: QEMU closed output while waiting for {tokens}")
+
+    def login(self, user, password):
+        self.expect("login:")
+        self.send(user + "\n")
+        self.expect("Password:")
+        self.send(password + "\n")
+
+    def finish(self, markers):
+        """Wait for the guest to power off, then require the pass markers and shutdown messages."""
+        while self.selector.get_map():
+            self._read()
+        if self.proc.wait() != 0:
+            raise RuntimeError(f"{self.name}: QEMU exited {self.proc.returncode}")
+        text = self.transcript.decode(errors="replace")
+        for marker in list(markers) + ["Issuing shutdown via kernel", "reboot: Power down"]:
+            if marker not in text:
+                raise RuntimeError(f"{self.name}: missing {marker}")
+
+
 def pam_dialogue(qemu, kernel, disk, output, timeout, root_mode):
     """Log in through the serial getty as an unprivileged user and exercise the login PAM stack."""
-    command = qemu_command(qemu, kernel, disk, root_mode, reboots=False)
-    with output.open("wb") as log, subprocess.Popen(
-            command, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
-            stderr=subprocess.STDOUT) as proc:
-        selector = selectors.DefaultSelector()
-        selector.register(proc.stdout, selectors.EVENT_READ)
-        state = {"pending": b"", "transcript": b""}
-        deadline = time.monotonic() + timeout
+    with Console(qemu, kernel, disk, output, timeout, root_mode, "pam") as guest:
+        # An unprivileged login must reach unix_chkpwd, the setuid shadow helper.
+        guest.login("pamtest", PASSWORD)
+        guest.expect("$ ")
+        guest.send("printf 'PAM_%s_%s\\n' UID $(id -u)\n")
+        guest.expect("PAM_UID_1000")
+        guest.send("exit\n")
+        # A wrong password is rejected and the getty offers a new login.
+        guest.login("pamtest", "incorrect-guest-password")
+        guest.expect("Login incorrect")
+        # pam_nologin refuses unprivileged logins while /run/nologin exists.
+        guest.login("root", PASSWORD)
+        guest.expect("# ")
+        guest.send("printf 'closed for the PAM test\\n' > /run/nologin && exit\n")
+        guest.expect("login:")
+        guest.send("pamtest\n")
+        if guest.expect("Password:", "closed for the PAM test") == "Password:":
+            guest.send(PASSWORD + "\n")
+            guest.expect("closed for the PAM test")
+        guest.expect("Login incorrect")
+        # Root remains exempt; reopen logins and check an unprivileged login again.
+        guest.login("root", PASSWORD)
+        guest.expect("# ")
+        guest.send("rm /run/nologin && exit\n")
+        guest.login("pamtest", PASSWORD)
+        guest.expect("$ ")
+        guest.send("exit\n")
+        guest.login("root", PASSWORD)
+        guest.expect("# ")
+        guest.send("printf 'PACKAGED_%s_PASS\\n' PAM && /sbin/shutdown -p\n")
+        guest.finish(["PACKAGED_PAM_PASS"])
 
-        def send(text):
-            proc.stdin.write(text.encode())
-            proc.stdin.flush()
 
-        def expect(*tokens):
-            """Consume output through the first token that appears; return that token."""
-            targets = [token.encode() for token in tokens]
-            while True:
-                found = [(state["pending"].find(t), t) for t in targets if t in state["pending"]]
-                if found:
-                    pos, token = min(found)
-                    state["pending"] = state["pending"][pos + len(token):]
-                    return token.decode()
-                if time.monotonic() > deadline:
-                    raise RuntimeError(f"pam: timed out waiting for {tokens}")
-                for key, _ in selector.select(0.2):
-                    chunk = os.read(key.fd, 65536)
-                    if not chunk:
-                        raise RuntimeError(f"pam: QEMU closed output while waiting for {tokens}")
-                    log.write(chunk)
-                    log.flush()
-                    state["transcript"] += chunk
-                    state["pending"] += chunk
+def dbus_dialogue(qemu, kernel, disk, output, timeout, root_mode):
+    """Start the packaged system bus through dinit and exchange messages with it."""
+    with Console(qemu, kernel, disk, output, timeout, root_mode, "dbus") as guest:
+        guest.login("root", PASSWORD)
+        guest.expect("# ")
+        guest.send("/bin/sh /etc/boot-test/dbus && /sbin/shutdown -p\n")
+        guest.finish(["PACKAGED_DBUS_PASS"])
 
-        def login(user, password):
-            expect("login:")
-            send(user + "\n")
-            expect("Password:")
-            send(password + "\n")
 
-        try:
-            # An unprivileged login must reach unix_chkpwd, the setuid shadow helper.
-            login("pamtest", PASSWORD)
-            expect("$ ")
-            send("printf 'PAM_%s_%s\\n' UID $(id -u)\n")
-            expect("PAM_UID_1000")
-            send("exit\n")
-            # A wrong password is rejected and the getty offers a new login.
-            login("pamtest", "incorrect-guest-password")
-            expect("Login incorrect")
-            # pam_nologin refuses unprivileged logins while /run/nologin exists.
-            login("root", PASSWORD)
-            expect("# ")
-            send("printf 'closed for the PAM test\\n' > /run/nologin && exit\n")
-            expect("login:")
-            send("pamtest\n")
-            if expect("Password:", "closed for the PAM test") == "Password:":
-                send(PASSWORD + "\n")
-                expect("closed for the PAM test")
-            expect("Login incorrect")
-            # Root remains exempt; reopen logins and check an unprivileged login again.
-            login("root", PASSWORD)
-            expect("# ")
-            send("rm /run/nologin && exit\n")
-            login("pamtest", PASSWORD)
-            expect("$ ")
-            send("exit\n")
-            login("root", PASSWORD)
-            expect("# ")
-            send("printf 'PACKAGED_%s_PASS\\n' PAM && /sbin/shutdown -p\n")
-            while proc.poll() is None:
-                if time.monotonic() > deadline:
-                    raise RuntimeError("pam: timed out waiting for shutdown")
-                for key, _ in selector.select(0.2):
-                    chunk = os.read(key.fd, 65536)
-                    if not chunk:
-                        selector.unregister(key.fileobj)
-                        continue
-                    log.write(chunk)
-                    state["transcript"] += chunk
-                if not selector.get_map():
-                    break
-            if proc.wait() != 0:
-                raise RuntimeError(f"pam: QEMU exited {proc.returncode}")
-        finally:
-            selector.close()
-            if proc.poll() is None:
-                proc.kill()
-                proc.wait()
-        text = state["transcript"].decode(errors="replace")
-        for marker in ("PACKAGED_PAM_PASS", "Issuing shutdown via kernel", "reboot: Power down"):
-            if marker not in text:
-                raise RuntimeError(f"pam: missing {marker}")
+SCRIPTED = {"pam": pam_dialogue, "dbus": dbus_dialogue}
 
 
 def dialogue(qemu, kernel, disk, case, output, timeout, root_mode):
@@ -327,8 +354,9 @@ def main():
                   f"root-mode = {root_mode}\noverlay-storage = tmpfs\n")
             # An unprivileged account for the pam case; it shares the fixture password.
             write(root, "etc/passwd", "root:x:0:0:Test root:/root:/bin/sh\n"
-                  "pamtest:x:1000:1000:PAM test:/home/pamtest:/bin/sh\n")
-            write(root, "etc/group", (HERE / "boot-fixtures/group").read_text() + "pamtest:x:1000:\n")
+                  "pamtest:x:1000:1000:PAM test:/home/pamtest:/bin/sh\n"
+                  "messagebus:x:100:100:D-Bus:/:/bin/false\n")
+            write(root, "etc/group", (HERE / "boot-fixtures/group").read_text() + "pamtest:x:1000:\nmessagebus:x:100:\n")
             write(root, "etc/shadow", f"root:{password_hash}:19000:0:99999:7:::\n"
                   f"pamtest:{password_hash}:19000:0:99999:7:::\n", 0o600)
             write(root, "etc/hostname", "mere-boot-test\n")
@@ -348,7 +376,7 @@ def main():
                 sys.dont_write_bytecode = True
                 from lifecycle import prepare
                 prepare(mere, root, inputs, HERE)
-            cases = ("lifecycle",) if lifecycle else ("boot", "reboot", "recovery", "pam")
+            cases = ("lifecycle",) if lifecycle else ("boot", "reboot", "recovery", "pam", "dbus")
             for case in cases:
                 case_dir = results / case
                 case_dir.mkdir()
@@ -364,8 +392,8 @@ def main():
                 fsck(disk, case_dir / "before.fsck")
                 # Preserve a postmortem filesystem report even if dialogue fails.
                 try:
-                    if case == "pam":
-                        pam_dialogue(qemu, kernel, disk, case_dir / "serial.log", timeout, root_mode)
+                    if case in SCRIPTED:
+                        SCRIPTED[case](qemu, kernel, disk, case_dir / "serial.log", timeout, root_mode)
                     else:
                         dialogue(qemu, kernel, disk, case, case_dir / "serial.log", timeout, root_mode)
                 finally:
