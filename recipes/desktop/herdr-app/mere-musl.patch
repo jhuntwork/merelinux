@@ -1,5 +1,5 @@
 diff --git i/Cargo.lock w/Cargo.lock
-index 5d23753..bf0278c 100644
+index b5a168f..03133fa 100644
 --- i/Cargo.lock
 +++ w/Cargo.lock
 @@ -153,19 +153,6 @@ dependencies = [
@@ -22,7 +22,7 @@ index 5d23753..bf0278c 100644
  [[package]]
  name = "aho-corasick"
  version = "1.1.5"
-@@ -314,12 +301,6 @@ version = "0.7.8"
+@@ -329,12 +316,6 @@ version = "0.7.8"
  source = "registry+https://github.com/rust-lang/crates.io-index"
  checksum = "d3fb67a6e08acf24fdeccbac2cb6ac4305825bd1f117462e0e6f2f193345ad56"
  
@@ -35,7 +35,7 @@ index 5d23753..bf0278c 100644
  [[package]]
  name = "as-slice"
  version = "0.2.1"
-@@ -1318,26 +1299,6 @@ version = "0.10.2"
+@@ -1295,26 +1276,6 @@ version = "0.10.2"
  source = "registry+https://github.com/rust-lang/crates.io-index"
  checksum = "a6ef517f0926dd24a1582492c791b6a4818a4d94e789a334894aa15b0d12f55c"
  
@@ -62,7 +62,7 @@ index 5d23753..bf0278c 100644
  [[package]]
  name = "convert_case"
  version = "0.10.0"
-@@ -2709,16 +2670,6 @@ dependencies = [
+@@ -2672,16 +2633,6 @@ dependencies = [
   "version_check",
  ]
  
@@ -79,7 +79,7 @@ index 5d23753..bf0278c 100644
  [[package]]
  name = "getrandom"
  version = "0.2.17"
-@@ -3157,7 +3108,6 @@ dependencies = [
+@@ -3161,7 +3112,6 @@ dependencies = [
   "accesskit",
   "accesskit_unix",
   "anyhow",
@@ -87,7 +87,7 @@ index 5d23753..bf0278c 100644
   "ashpd",
   "bytemuck",
   "calloop",
-@@ -3188,10 +3138,7 @@ dependencies = [
+@@ -3192,10 +3142,7 @@ dependencies = [
   "wayland-protocols",
   "wayland-protocols-plasma",
   "wayland-protocols-wlr",
@@ -98,7 +98,7 @@ index 5d23753..bf0278c 100644
  ]
  
  [[package]]
-@@ -8165,15 +8112,6 @@ version = "0.1.9"
+@@ -8138,15 +8085,6 @@ version = "0.1.9"
  source = "registry+https://github.com/rust-lang/crates.io-index"
  checksum = "9e1c906769ad99c88eaa54e728060edef082f8e358ff32030cb7c7d315e81109"
  
@@ -114,7 +114,7 @@ index 5d23753..bf0278c 100644
  [[package]]
  name = "tiny-skia"
  version = "0.11.4"
-@@ -9956,26 +9894,6 @@ dependencies = [
+@@ -9897,26 +9835,6 @@ dependencies = [
   "pkg-config",
  ]
  
@@ -141,7 +141,7 @@ index 5d23753..bf0278c 100644
  [[package]]
  name = "x25519-dalek"
  version = "3.0.0"
-@@ -10005,22 +9923,6 @@ version = "0.3.11"
+@@ -9946,22 +9864,6 @@ version = "0.3.11"
  source = "registry+https://github.com/rust-lang/crates.io-index"
  checksum = "163b33ed8786455e2fa5d72f554057ce3f3182425434f756cd39c99839d88e23"
  
@@ -164,7 +164,7 @@ index 5d23753..bf0278c 100644
  [[package]]
  name = "xkbcommon"
  version = "0.8.0"
-@@ -10260,18 +10162,6 @@ dependencies = [
+@@ -10201,18 +10103,6 @@ dependencies = [
   "xcb",
  ]
  
@@ -183,7 +183,7 @@ index 5d23753..bf0278c 100644
  [[package]]
  name = "zeno"
  version = "0.3.3"
-@@ -10477,3 +10367,11 @@ dependencies = [
+@@ -10420,3 +10310,11 @@ dependencies = [
   "syn 3.0.4",
   "winnow 1.0.4",
  ]
@@ -196,27 +196,27 @@ index 5d23753..bf0278c 100644
 +name = "zed-xim"
 +version = "0.4.0-zed"
 diff --git i/Cargo.toml w/Cargo.toml
-index a37bd21..14be105 100644
+index 685f119..68e2db8 100644
 --- i/Cargo.toml
 +++ w/Cargo.toml
 @@ -18,7 +18,7 @@ publish.workspace = true
  [dependencies]
  ghostty-sys = { path = "crates/ghostty-sys" }
- gpui = { package = "gpui-pre", version = "=0.3.8", features = ["render-to-image"] }
--gpui_platform = { package = "gpui-pre-platform", version = "=0.3.8", features = ["font-kit", "x11", "wayland", "runtime_shaders"] }
-+gpui_platform = { package = "gpui-pre-platform", version = "=0.3.8", features = ["font-kit", "wayland", "runtime_shaders"] }
- gpui-shell = { path = "vendor/gpui-kit/crates/shell" }
+ gpui = { package = "gpui-pre", version = "=0.3.14", features = ["render-to-image"] }
+-gpui_platform = { package = "gpui-pre-platform", version = "=0.3.14", features = ["font-kit", "x11", "wayland", "runtime_shaders"] }
++gpui_platform = { package = "gpui-pre-platform", version = "=0.3.14", features = ["font-kit", "wayland", "runtime_shaders"] }
+ herdr-shell = { path = "crates/herdr-shell" }
  gpui-base = { path = "vendor/gpui-kit/crates/base" }
  anyhow = "1"
-@@ -53,7 +53,7 @@ swash = "=0.2.10"
+@@ -55,7 +55,7 @@ swash = "=0.2.10"
  tiny-skia = { version = "=0.11.4", default-features = false, features = ["std", "simd"] }
  
  [target.'cfg(target_os = "linux")'.dependencies]
--gpui_linux = { package = "gpui-pre-linux", version = "=0.3.8", features = ["render-to-image"] }
-+gpui_linux = { package = "gpui-pre-linux", version = "=0.3.8", default-features = false, features = ["wayland", "render-to-image"] }
+-gpui_linux = { package = "gpui-pre-linux", version = "=0.3.14", features = ["render-to-image"] }
++gpui_linux = { package = "gpui-pre-linux", version = "=0.3.14", default-features = false, features = ["wayland", "render-to-image"] }
  
- [target.'cfg(target_os = "macos")'.dependencies]
- gpui_macos = { package = "gpui-pre-macos", version = "=0.3.8", features = ["render-to-image"] }
+ [target.'cfg(unix)'.dependencies]
+ libc = "0.2"
 diff --git i/crates/ghostty-sys/build.rs w/crates/ghostty-sys/build.rs
 index 63e6a1b..1eb64e6 100644
 --- i/crates/ghostty-sys/build.rs
@@ -230,19 +230,19 @@ index 63e6a1b..1eb64e6 100644
          "x86_64-apple-darwin" => "x86_64-macos",
          "aarch64-apple-darwin" => "aarch64-macos",
          "x86_64-pc-windows-msvc" => "x86_64-windows-msvc",
-diff --git i/vendor/gpui-kit/Cargo.toml w/vendor/gpui-kit/Cargo.toml
-index 966d5a9..cc24a64 100644
---- i/vendor/gpui-kit/Cargo.toml
-+++ w/vendor/gpui-kit/Cargo.toml
-@@ -33,7 +33,7 @@ story = { path = "crates/story" }
- # every snapshot crate together with its Cargo.lock entry; `script/check-gpui-pin.ts`
- # fails CI when a pin is not exact.
- gpui = { package = "gpui-pre", version = "=0.3.8" }
--gpui_platform = { package = "gpui-pre-platform", version = "=0.3.8", features = ["font-kit", "x11", "wayland", "runtime_shaders"] }
-+gpui_platform = { package = "gpui-pre-platform", version = "=0.3.8", features = ["font-kit", "wayland", "runtime_shaders"] }
- gpui_web = { package = "gpui-pre-web", version = "=0.3.8" }
- # Fast is optional; existing crates select it through their gpui-fast feature.
- # Explicit package fields make Cargo use these dependency keys as Rust crate names;
+diff --git i/crates/herdr-shell/Cargo.toml w/crates/herdr-shell/Cargo.toml
+index f13d095..fd50c3f 100644
+--- i/crates/herdr-shell/Cargo.toml
++++ w/crates/herdr-shell/Cargo.toml
+@@ -28,7 +28,7 @@ quickjs = [
+ 
+ [dependencies]
+ gpui = { package = "gpui-pre", version = "=0.3.14" }
+-gpui_platform = { package = "gpui-pre-platform", version = "=0.3.14", features = ["font-kit", "x11", "wayland", "runtime_shaders"] }
++gpui_platform = { package = "gpui-pre-platform", version = "=0.3.14", features = ["font-kit", "wayland", "runtime_shaders"] }
+ gpui-base = { path = "../../vendor/gpui-kit/crates/base", version = "0.11.0", features = ["inspector"] }
+ gpui-fps = { path = "../../vendor/gpui-kit/crates/fps", version = "0.11.0" }
+ 
 diff --git i/vendor/quickjs-jit-runtime/build.rs w/vendor/quickjs-jit-runtime/build.rs
 index 006bcbf..f416506 100644
 --- i/vendor/quickjs-jit-runtime/build.rs
