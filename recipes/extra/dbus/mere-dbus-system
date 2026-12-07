@@ -1,0 +1,7 @@
+#!/bin/sh
+# Run the system message bus under dinit. Mere writes a service's command line
+# without quoting its arguments, so the service runs this script as one word.
+set -eu
+/bin/install -d /run/dbus
+exec /usr/bin/dbus-daemon --system --nofork --nopidfile --nosyslog \
+    --address=unix:path=/run/dbus/system_bus_socket
