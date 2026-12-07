@@ -1,6 +1,6 @@
 recipe {
     name "herdr-app"
-    version "0.1.15"
+    version "0.1.20"
     release 1
     description "Desktop app for persistent terminals and coding agents"
     url "https://github.com/herdrdev/herdr-app"
@@ -39,9 +39,9 @@ recipe {
             "zig=0.16.0"
 }
 
-source "https://github.com/herdrdev/herdr-app/archive/17eac390c346a731ba1ac14816ad91dc7cd2209b.tar.gz" {
+source "https://github.com/herdrdev/herdr-app/archive/4db83ff8e282aa4fb2fbfb35b7b3b9b302dd525e.tar.gz" {
     save-as "herdr-app-${recipe.version}.tar.gz"
-    blake3 "aaa405461d0d24c74b4273ddca78a4f6d8990b655b074320ca8eee33be850694"
+    blake3 "a73e0e1333d767bda9d9d3e5e1241b85eb4dc59bdad8dfdff9b86185b15e2756"
 }
 
 source "https://github.com/ghostty-org/ghostty/archive/291fd050b9e9c293c8adb6a140742649b7e42d3a.tar.gz" {
@@ -50,7 +50,7 @@ source "https://github.com/ghostty-org/ghostty/archive/291fd050b9e9c293c8adb6a14
 }
 
 source "mere-musl.patch" {
-    blake3 "a2bb2d04d0e0578a4dc4feff2e78cce1018d6c2f8810f82cf365dfa1da5a6a10"
+    blake3 "3a18eda28c80de0a7062420e4f87f7cf81164ef278a97ef03c16593e95b6a1cf"
 }
 
 prepare {
