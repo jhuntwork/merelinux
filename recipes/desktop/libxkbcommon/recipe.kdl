@@ -1,6 +1,6 @@
 recipe {
     name "libxkbcommon"
-    version "1.13.1"
+    version "1.13.2"
     release 1
     description "Keyboard keymap compiler and support library"
     url "https://xkbcommon.org"
@@ -25,7 +25,7 @@ recipe {
 }
 
 source "https://github.com/xkbcommon/libxkbcommon/archive/refs/tags/xkbcommon-${recipe.version}.tar.gz" {
-    blake3 "f0606c6f43aa7f9bae291dafd33a7d0059dc27f1851f22f663e1570a73b62473"
+    blake3 "b6b869719334d160764d2fc3f1dd134dd903b3ea1b0605cd05e6e36917311a54"
 }
 
 build {
