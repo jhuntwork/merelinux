@@ -1,6 +1,6 @@
 recipe {
     name "util-linux-libs"
-    version "2.42.2"
+    version "2.42.4"
     release 1
     description "libuuid and libblkid from util-linux"
     url "https://github.com/util-linux/util-linux"
@@ -16,7 +16,7 @@ recipe {
 }
 
 source "https://kernel.org/pub/linux/utils/util-linux/v2.42/util-linux-${recipe.version}.tar.xz" {
-    blake3 "3d24d2f45130c76da3d0e68c1beb641568780f555b150d99daccf09bb6b1c06c"
+    blake3 "f469475f55e55cb26253f2e106363523dbe5a5d48fc97780eee4c6864df23d2f"
 }
 
 build {
