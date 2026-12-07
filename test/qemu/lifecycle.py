@@ -12,7 +12,10 @@ def prepare(mere, root, inputs, here):
         raise RuntimeError("Lifecycle tests require a static ELF Mere binary")
     (root / "opt").mkdir()
     shutil.copy2(mere, root / "opt/mere")
-    repositories = list((root / "mere/cache/repos").glob("*/repo.db"))
+    # Mere 0.24 publishes each sync as an immutable snapshot reached through a
+    # `current` link; earlier releases keep repo.db directly in the cache entry.
+    repos = root / "mere/cache/repos"
+    repositories = list(repos.glob("*/current/repo.db")) or list(repos.glob("*/repo.db"))
     if len(repositories) != 1:
         raise RuntimeError("Lifecycle tests expect the single public repository")
     mirror = root / "guest-repo"
