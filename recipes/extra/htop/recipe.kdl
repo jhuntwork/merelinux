@@ -1,6 +1,6 @@
 recipe {
     name "htop"
-    version "3.4.1"
+    version "3.5.3"
     release 1
     description "An interactive process viewer"
     url "https://github.com/htop-dev/htop"
@@ -15,7 +15,7 @@ recipe {
 }
 
 source "https://github.com/htop-dev/htop/releases/download/${recipe.version}/htop-${recipe.version}.tar.xz" {
-    blake3 "e2a02540bd75d1055d77957524a3a3ed89ae61ca10de501becb4f1c87d4fb4fa"
+    blake3 "ddc0bb9e1f9d7c4f47309c9202ab6f2aa7f5080bf03e3b4d952ea4ed047ac122"
 }
 
 build {
