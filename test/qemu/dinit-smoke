@@ -97,12 +97,23 @@ exec shutdown -p
 GUEST
 if [ "${MERE_GUEST_TESTS:-0}" = 1 ]; then
     sh "$script_dir/prepare-mere-tests" "$mere" "$root" "$results"
+elif [ -n "${MERE_CANDIDATE_INPUTS:-}" ]; then
+    cp "$mere" "$root/bin/mere"
+    cp -R "$MERE_CANDIDATE_INPUTS" "$root/candidate"
+    cp "$script_dir/candidate-probe" "$root/etc/candidate-probe"
+    printf '\n/bin/sh /etc/candidate-probe\n' >> "$root/etc/guest-probe"
+    mkdir "$results/inputs/candidate"
+    for file in archive.sha256 argv candidate.pub config.kdl mere.elf profile.kdl repo.sha256; do
+        cp "$root/candidate/$file" "$results/inputs/candidate/"
+    done
+    sha256sum < "$kernel" > "$results/inputs/kernel.sha256"
+    "$qemu" --version > "$results/inputs/qemu.version"
 fi
 truncate -s "${QEMU_DISK_SIZE:-384M}" "$work/root.ext4"
 mke2fs -q -t ext4 -F -d "$root" "$work/root.ext4"
 timeout "${QEMU_TIMEOUT:-120}" "$qemu" \
     -accel tcg,thread=single -m 256 -smp 1 -nodefaults \
-    -display none -serial stdio -monitor none -no-reboot \
+    -display none -serial stdio -monitor none -no-reboot -nic none \
     -kernel "$kernel" -drive "file=$work/root.ext4,format=raw,if=ide" \
     -append 'console=ttyS0 root=/dev/sda rootfstype=ext4 rw init=/bin/dinit panic=-1' \
     > "$results/serial.log" 2>&1 || {
@@ -117,4 +128,6 @@ if [ "${MERE_GUEST_TESTS:-0}" = 1 ]; then
     for marker in MERE_SHELL_PASS MERE_BUILD_SCRIPT_PASS MERE_ARCHIVE_PASS MERE_FAILURE_PASS MERE_GUEST_TESTS_PASS; do
         grep -q "^$marker" "$results/serial.log"
     done
+elif [ -n "${MERE_CANDIDATE_INPUTS:-}" ]; then
+    grep -Eq '^CANDIDATE_PACKAGE_SMOKE_PASS[[:space:]]*$' "$results/serial.log"
 fi
