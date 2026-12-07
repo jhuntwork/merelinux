@@ -1,6 +1,6 @@
 recipe {
     name "xz"
-    version "5.8.4"
+    version "5.8.5"
     release 1
     description "Free general-purpose data compression software with high compression ratio."
     url "https://tukaani.org/xz"
@@ -14,7 +14,7 @@ recipe {
 }
 
 source "https://github.com/tukaani-project/xz/releases/download/v${recipe.version}/xz-${recipe.version}.tar.xz" {
-    blake3 "4776832814549b37914485ee14979b68282d4ddf1c0b679c6f4e055a57666b96"
+    blake3 "fceb582d40cab2576ef27e90280bd2481d3cc4e68098c2d0e50ca728d904b39a"
 }
 
 build {
