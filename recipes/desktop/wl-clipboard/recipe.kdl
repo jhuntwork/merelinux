@@ -1,0 +1,46 @@
+recipe {
+    name "wl-clipboard"
+    version "2.3.0"
+    release 1
+    description "Command-line copy/paste utilities (wl-copy, wl-paste) for Wayland"
+    url "https://github.com/bugaevc/wl-clipboard"
+    archs "aarch64" "x86_64"
+    licenses "GPL-3.0-or-later"
+    depends "expat-dev" \
+            "libffi-dev" \
+            "linux-headers" \
+            "llvm" \
+            "meson" \
+            "mimalloc-dev" \
+            "musl-dev" \
+            "ninja" \
+            "pkgconf" \
+            "python" \
+            "wayland" \
+            "wayland-dev" \
+            "wayland-protocols-dev"
+}
+
+source "https://github.com/bugaevc/wl-clipboard/archive/refs/tags/v${recipe.version}.tar.gz" {
+    blake3 "4becb8c6775b0c2e4ddd15b503ffee39d44c0a2ec79a2642fb16ef2f89aea639"
+}
+
+build {
+    script r#"
+        meson setup build/ \
+            -Dprefix=/usr \
+            -Dbuildtype=release
+        ninja -C build/
+    "#
+}
+
+install {
+    script r#"
+        ninja -C build/ install
+    "#
+}
+
+package "wl-clipboard" {
+    files "usr/bin/" \
+          "usr/share/"
+}
