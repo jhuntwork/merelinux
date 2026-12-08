@@ -1,9 +1,9 @@
 name: Verify recipe lifecycle evidence
 
 on:
-  pull_request_target:
-    branches: [main]
-    types: [opened, reopened, synchronize, edited, ready_for_review]
+  workflow_run:
+    workflows: [Validate recipes]
+    types: [completed]
   repository_dispatch:
     types: [recipe-evidence-published]
   workflow_dispatch:
@@ -18,12 +18,15 @@ permissions:
   pull-requests: read
 
 concurrency:
-  group: recipe-evidence-${{ github.event.pull_request.number || github.event.client_payload.pull_request || inputs.pull-request }}
+  group: recipe-evidence-${{ github.event.workflow_run.head_sha || github.event.client_payload.head || inputs.pull-request }}
   cancel-in-progress: false
 
 jobs:
   identify:
-    if: github.repository == 'jhuntwork/merelinux' && github.ref == 'refs/heads/main'
+    if: >-
+      github.repository == 'jhuntwork/merelinux' && github.ref == 'refs/heads/main' &&
+      (github.event_name != 'workflow_run' ||
+       (github.event.workflow_run.event == 'pull_request' && github.event.workflow_run.workflow_id == 329264223))
     runs-on: ubuntu-24.04
     outputs:
       head: ${{ steps.pr.outputs.head }}
@@ -33,14 +36,26 @@ jobs:
         id: pr
         env:
           GH_TOKEN: ${{ github.token }}
-          PR_NUMBER: ${{ github.event.pull_request.number || github.event.client_payload.pull_request || inputs.pull-request }}
-          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha || github.event.client_payload.head }}
+          PR_NUMBER: ${{ github.event.client_payload.pull_request || inputs.pull-request }}
+          EXPECTED_HEAD: ${{ github.event.workflow_run.head_sha || github.event.client_payload.head }}
         run: |
           set -euo pipefail
-          [[ "$PR_NUMBER" =~ ^[1-9][0-9]{0,9}$ ]]
           if [[ "$GITHUB_EVENT_NAME" != workflow_dispatch || -n "$EXPECTED_HEAD" ]]; then
             [[ "$EXPECTED_HEAD" =~ ^[0-9a-f]{40}$ ]]
           fi
+          if [[ "$GITHUB_EVENT_NAME" == workflow_run ]]; then
+            # GitHub can omit workflow_run.pull_requests for forks. Match
+            # open, current main PRs by the server-recorded source commit.
+            # Never download artifacts from the upstream PR workflow.
+            matches=$(gh api --paginate "repos/$GITHUB_REPOSITORY/pulls?state=open&base=main&per_page=100" \
+              | jq -sc --arg head "$EXPECTED_HEAD" '[.[][] | select(.head.sha == $head) | .number]')
+            if [[ "$(jq 'length' <<< "$matches")" != 1 ]]; then
+              echo 'Source commit does not select exactly one current PR; not posting a status.'
+              exit 0
+            fi
+            PR_NUMBER=$(jq -er '.[0]' <<< "$matches")
+          fi
+          [[ "$PR_NUMBER" =~ ^[1-9][0-9]{0,9}$ ]]
           details=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER")
           jq -e --arg repo "$GITHUB_REPOSITORY" --arg sha "$GITHUB_SHA" \
             '.state == "open" and .base.repo.full_name == $repo and .base.ref == "main" and .base.sha == $sha' \
