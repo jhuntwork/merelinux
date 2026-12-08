@@ -70,10 +70,12 @@ tested unless its tree is identical.
 
 ## CI adoption
 
-The manual **Verify recipe lifecycle evidence** Actions job runs from `main`.
-Give it an open PR number targeting `main`. It uses `test/recipe-attestation-policy/`
-from the protected checkout, fetches the PR head without executing its code,
-and checks its affected recipes. A new declaration requires smoke; a declaration
+**Verify recipe lifecycle evidence** checks open PRs targeting `main` when
+opened or updated, and can also be dispatched manually with the PR number.
+It uses `test/recipe-attestation-policy/` from the protected checkout, fetches
+the PR head without executing its code, and checks its affected recipes.
+The `recipe/lifecycle-evidence` commit status is scoped to the exact PR head;
+a missing evidence ref leaves it pending, never successful. A new declaration requires smoke; a declaration
 on the base branch cannot be removed or redirected through this check. A recipe
 removal is reported separately because it has no candidate archive. The pilot
 requires x86_64 and no extra named recipe checks.
@@ -89,12 +91,21 @@ refs/attestations/<tested-tree>/<category>/<recipe>/x86_64
 For example, from a separate evidence checkout, push with
 `git push origin "HEAD:refs/attestations/$tested_tree/extra/htop/x86_64"`.
 Do not commit these files to the tested source branch or include private keys,
-archives, or logs in the evidence ref. If there is no matching signed ref, the
-manual check fails rather than falling back to a previously tested tree.
+archives, or logs in the evidence ref. When publishing for an already-open PR,
+notify GitHub **after** the push succeeds; publishing the ref alone does not
+change the PR head:
 
-The PR syntax check remains active while the manual check is piloted. Once
-normal maintainer delivery publishes evidence refs, the syntax-only check can
-be replaced. Keep the separate CI image smoke check for workflow/image changes:
+```sh
+gh api --method POST repos/jhuntwork/merelinux/dispatches \
+    -f event_type=recipe-evidence-published \
+    -f "client_payload[pull_request]=$pr_number" \
+    -f "client_payload[head]=$tested_commit"
+```
+
+A stale notification cannot clear a newer PR head. If more than one recipe
+needs evidence, notify after publishing the last ref. The existing recipe
+syntax check remains active during the pilot; the evidence status is not a
+required branch protection check yet. Keep the separate CI image smoke check for workflow/image changes:
 it tests the CI environment, not a candidate recipe.
 
 Run the verifier's local tests with disposable keys:

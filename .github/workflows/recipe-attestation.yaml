@@ -1,6 +1,11 @@
 name: Verify recipe lifecycle evidence
 
 on:
+  pull_request_target:
+    branches: [main]
+    types: [opened, reopened, synchronize, edited, ready_for_review]
+  repository_dispatch:
+    types: [recipe-evidence-published]
   workflow_dispatch:
     inputs:
       pull-request:
@@ -12,33 +17,83 @@ permissions:
   contents: read
   pull-requests: read
 
+concurrency:
+  group: recipe-evidence-${{ github.event.pull_request.number || github.event.client_payload.pull_request || inputs.pull-request }}
+  cancel-in-progress: false
+
 jobs:
-  verify:
+  identify:
     if: github.repository == 'jhuntwork/merelinux' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    outputs:
+      head: ${{ steps.pr.outputs.head }}
+      number: ${{ steps.pr.outputs.number }}
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-        with:
-          ref: ${{ github.sha }}
-          fetch-depth: 0
-          persist-credentials: false
-      - name: Read PR identity and fetch source objects without checking them out
+      - name: Resolve the exact current PR head and base
         id: pr
         env:
           GH_TOKEN: ${{ github.token }}
-          PR_NUMBER: ${{ inputs.pull-request }}
+          PR_NUMBER: ${{ github.event.pull_request.number || github.event.client_payload.pull_request || inputs.pull-request }}
+          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha || github.event.client_payload.head }}
         run: |
           set -euo pipefail
           [[ "$PR_NUMBER" =~ ^[1-9][0-9]{0,9}$ ]]
+          if [[ "$GITHUB_EVENT_NAME" != workflow_dispatch || -n "$EXPECTED_HEAD" ]]; then
+            [[ "$EXPECTED_HEAD" =~ ^[0-9a-f]{40}$ ]]
+          fi
           details=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER")
           jq -e --arg repo "$GITHUB_REPOSITORY" --arg sha "$GITHUB_SHA" \
             '.state == "open" and .base.repo.full_name == $repo and .base.ref == "main" and .base.sha == $sha' \
             <<< "$details" >/dev/null
           head=$(jq -er '.head.sha | select(test("^[0-9a-f]{40}$"))' <<< "$details")
+          if [[ -n "$EXPECTED_HEAD" && "$head" != "$EXPECTED_HEAD" ]]; then
+            echo 'Event no longer matches current PR head; not posting a status.'
+            exit 0
+          fi
+          printf 'head=%s\nnumber=%s\n' "$head" "$PR_NUMBER" >> "$GITHUB_OUTPUT"
+
+  mark-pending:
+    needs: identify
+    if: needs.identify.outputs.head != ''
+    runs-on: ubuntu-24.04
+    permissions:
+      statuses: write
+    steps:
+      - name: Mark the exact PR head pending
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_HEAD: ${{ needs.identify.outputs.head }}
+        run: |
+          set -euo pipefail
+          [[ "$PR_HEAD" =~ ^[0-9a-f]{40}$ ]]
+          gh api --method POST "repos/$GITHUB_REPOSITORY/statuses/$PR_HEAD" \
+            -f state=pending -f context='recipe/lifecycle-evidence' \
+            -f description='Checking signed recipe lifecycle evidence' \
+            -f target_url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" >/dev/null
+
+  verify:
+    needs: [identify, mark-pending]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    outputs:
+      state: ${{ steps.evidence.outputs.state }}
+    steps:
+      # Never check out or execute PR code, even for a same-repository PR.
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Fetch PR source objects without checking them out
+        env:
+          PR_NUMBER: ${{ needs.identify.outputs.number }}
+          PR_HEAD: ${{ needs.identify.outputs.head }}
+        run: |
+          set -euo pipefail
+          [[ "$PR_NUMBER" =~ ^[1-9][0-9]{0,9}$ ]]
+          [[ "$PR_HEAD" =~ ^[0-9a-f]{40}$ ]]
           git fetch --no-tags --no-recurse-submodules origin "refs/pull/$PR_NUMBER/head"
-          test "$(git rev-parse FETCH_HEAD)" = "$head"
-          printf 'head=%s\n' "$head" >> "$GITHUB_OUTPUT"
+          test "$(git rev-parse FETCH_HEAD)" = "$PR_HEAD"
       - name: Install checksum-pinned Cosign
         run: |
           set -euo pipefail
@@ -47,17 +102,51 @@ jobs:
           printf '%s  cosign\n' 318a99ade4156a0c4113aa983b46c0a0830fa7896a096c63121ee47b610a94c6 | sha256sum -c -
           chmod 0755 cosign
       - name: Verify signed recipe lifecycle evidence
+        id: evidence
         env:
-          PR_HEAD: ${{ steps.pr.outputs.head }}
+          PR_HEAD: ${{ needs.identify.outputs.head }}
         run: |
           set -euo pipefail
-          python3 test/verify-pr-recipe-evidence.py --base "$GITHUB_SHA" --head "$PR_HEAD" --cosign "$RUNNER_TEMP/cosign"
-      - name: Confirm the PR head and base did not change during verification
+          code=0
+          python3 test/verify-pr-recipe-evidence.py --base "$GITHUB_SHA" --head "$PR_HEAD" --cosign "$RUNNER_TEMP/cosign" || code=$?
+          case "$code" in
+            0) echo 'state=success' >> "$GITHUB_OUTPUT" ;;
+            3) echo 'state=pending' >> "$GITHUB_OUTPUT"
+               echo 'Awaiting trusted recipe lifecycle evidence.' >> "$GITHUB_STEP_SUMMARY" ;;
+            *) exit "$code" ;;
+          esac
+
+  report:
+    needs: [identify, mark-pending, verify]
+    if: always() && needs.identify.outputs.head != ''
+    runs-on: ubuntu-24.04
+    permissions:
+      pull-requests: read
+      statuses: write
+    steps:
+      - name: Report only on the verified PR head
         env:
           GH_TOKEN: ${{ github.token }}
-          PR_NUMBER: ${{ inputs.pull-request }}
-          PR_HEAD: ${{ steps.pr.outputs.head }}
+          PR_NUMBER: ${{ needs.identify.outputs.number }}
+          PR_HEAD: ${{ needs.identify.outputs.head }}
+          VERIFIER_RESULT: ${{ needs.verify.result }}
+          VERIFIER_STATE: ${{ needs.verify.outputs.state }}
         run: |
           set -euo pipefail
-          gh api "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER" | jq -e --arg head "$PR_HEAD" --arg base "$GITHUB_SHA" \
-            '.state == "open" and .head.sha == $head and .base.sha == $base' >/dev/null
+          [[ "$PR_NUMBER" =~ ^[1-9][0-9]{0,9}$ ]]
+          [[ "$PR_HEAD" =~ ^[0-9a-f]{40}$ ]]
+          details=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER")
+          if ! jq -e --arg head "$PR_HEAD" --arg base "$GITHUB_SHA" \
+            '.state == "open" and .head.sha == $head and .base.sha == $base' <<< "$details" >/dev/null; then
+            echo 'PR closed or changed during verification; not posting a final status.'
+            exit 0
+          fi
+          case "$VERIFIER_RESULT:$VERIFIER_STATE" in
+            success:success) state=success; description='Recipe lifecycle evidence verified for this head tree' ;;
+            success:pending) state=pending; description='Awaiting trusted recipe lifecycle evidence' ;;
+            failure:*) state=failure; description='Recipe lifecycle evidence could not be verified' ;;
+            *) state=error; description='Recipe lifecycle verification did not complete' ;;
+          esac
+          gh api --method POST "repos/$GITHUB_REPOSITORY/statuses/$PR_HEAD" \
+            -f "state=$state" -f context='recipe/lifecycle-evidence' -f "description=$description" \
+            -f target_url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" >/dev/null
