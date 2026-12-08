@@ -10,7 +10,7 @@ jobs:
   validate:
     runs-on: ubuntu-24.04
     container:
-      image: mere/ci:v0.25.0
+      image: mere/ci:v0.25.0@sha256:a9a9828a35b8b661fde072fd98b58f8c84b23b788436132b4b92d474c646a071
     env:
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
     steps:
@@ -41,7 +41,18 @@ jobs:
               | grep '^recipes/[^/][^/]*/[^/][^/]*/recipe\.kdl$' || true
           )
 
-          if [ -z "$changed_recipes" ]; then
+          if ! git diff --quiet "origin/$GITHUB_BASE_REF...$GITHUB_SHA" -- .github/workflows/build.yaml .github/workflows/validate.yaml; then
+            printf '%s\n' 'Smoke-testing the CI image.'
+            mere --version
+            curl --fail --silent --show-error --max-time 30 https://pkgs.merelinux.org/config.kdl >/dev/null
+            smoke=$(mktemp -d)
+            trap 'rm -rf "$smoke"' 0
+            printf '%s\n' 'test "CI image" { try @import("std").testing.expectEqual(@as(u32, 42), 40 + 2); }' > "$smoke/smoke.zig"
+            zig test "$smoke/smoke.zig"
+            if [ -z "$changed_recipes" ]; then
+              changed_recipes=recipes/core/curl/recipe.kdl
+            fi
+          elif [ -z "$changed_recipes" ]; then
             printf '%s\n' "No recipe.kdl changes to validate."
             exit 0
           fi
