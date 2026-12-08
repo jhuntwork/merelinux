@@ -14,6 +14,10 @@ OID = re.compile(r'[0-9a-f]{40}')
 MAX_BLOB = 64 * 1024
 
 
+class MissingEvidence(ValueError):
+    pass
+
+
 def git(*args, allow_failure=False):
     result = subprocess.run(['git', *args], capture_output=True, timeout=90)
     if not allow_failure and result.returncode:
@@ -68,6 +72,7 @@ def verify(args):
     policy = json.loads((policy_dir / 'policy.json').read_text())
     # The caller runs this file from the protected branch, without checking out
     # the PR head or evidence branch. Only those objects are read as data.
+    missing = []
     for recipe in candidate_recipes(args.base, args.head):
         path = f'recipes/{recipe}/recipe.kdl'
         recipe_entry = git('ls-tree', '-z', args.head, '--', path).stdout
@@ -88,8 +93,14 @@ def verify(args):
         if arch != 'x86_64':
             raise ValueError('Pilot policy supports only x86_64')
         ref = f'refs/attestations/{head_tree}/{recipe}/{arch}'
-        # Use a single fetch and read the object ID from FETCH_HEAD, never a
-        # previously cached ref that could hide missing remote evidence.
+        # ls-remote distinguishes a missing ref (exit 2) from transport or
+        # permission errors. Never accept a previously cached local ref.
+        listed = git('ls-remote', '--exit-code', args.remote, ref, allow_failure=True)
+        if listed.returncode == 2:
+            missing.append(recipe)
+            continue
+        if listed.returncode:
+            raise ValueError(f'{recipe}: could not check remote evidence at {ref}')
         fetched = git('fetch', '--no-tags', '--no-recurse-submodules', args.remote, ref, allow_failure=True)
         if fetched.returncode:
             raise ValueError(f'{recipe}: could not fetch evidence at {ref}')
@@ -107,6 +118,8 @@ def verify(args):
                        '--workflow', policy['workflow'], '--workflow-sha256', policy['workflowSha256']]
             command += ['--smoke-package', package] if package else ['--no-smoke-required']
             subprocess.run(command, check=True, timeout=45)
+    if missing:
+        raise MissingEvidence(f'Awaiting trusted evidence for {", ".join(missing)} at tree {head_tree}')
     print(f'Checked recipe lifecycle evidence for PR head tree {head_tree}; merge result not tested.')
 
 
@@ -119,6 +132,8 @@ def main():
     args.remote = os.environ.get('MERE_ATTESTATION_REMOTE', 'origin')
     try:
         verify(args)
+    except MissingEvidence as error:
+        parser.exit(3, f'{error}\n')
     except (OSError, ValueError, subprocess.SubprocessError) as error:
         parser.exit(1, f'PR recipe evidence rejected: {error}\n')
 
