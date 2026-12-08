@@ -1,6 +1,6 @@
 recipe {
     name "spirv-llvm-translator"
-    version "21.1.6"
+    version "22.1.9"
     release 1
     description "LLVM/SPIR-V Bi-Directional Translator"
     url "https://github.com/KhronosGroup/SPIRV-LLVM-Translator"
@@ -19,7 +19,7 @@ recipe {
 }
 
 source "https://github.com/KhronosGroup/SPIRV-LLVM-Translator/archive/refs/tags/v${recipe.version}.tar.gz" {
-    blake3 "b73cf5df1881cfb2935858cca82d48e12064979193ed59cd385be68baeac1c3b"
+    blake3 "7635d7b8a46ee54e399215b8fd59696621a41efec3b0280d41b1b2cc79c4aba7"
 }
 
 prepare {
@@ -40,7 +40,7 @@ build {
             -DBUILD_SHARED_LIBS=OFF \
             -DLLVM_DIR="$(pwd)/custom/llvm" \
             -DLLVM_EXTERNAL_SPIRV_HEADERS_SOURCE_DIR=/usr
-        ninja -C build
+        ninja -C build -j2
     "#
 }
 
