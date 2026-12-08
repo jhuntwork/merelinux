@@ -1,20 +1,50 @@
 #!/bin/sh
 # Run in the offline dinit guest after the normal boot probe.
 set -eu
-export PATH=/bin:/sbin:/usr/bin:/usr/sbin
-export HOME=/root
+export PATH=/bin:/sbin:/usr/bin:/usr/sbin HOME=/root
 mkdir -p "$HOME"
 cd /candidate/repo
 sha256sum -c /candidate/repo.sha256
 sha256sum -c /candidate/archive.sha256
+if [ -f /candidate/deps.sha256 ]; then
+    cd /candidate/deps
+    sha256sum -c /candidate/deps.sha256
+fi
 cd /
-# Trust only the supplied signed development repository during resolution.
 cp /candidate/candidate.pub /mere/keys/candidate.pub
 cp /candidate/config.kdl /mere/config.kdl
+archive=$(cat /candidate/archive-name)
+# A cache hit from bootstrapping is not evidence of candidate installation.
+if [ -e "/mere/cache/packages/$archive" ]; then
+    printf 'Candidate archive was already in the boot guest cache\n' >&2
+    exit 1
+fi
+/bin/mere --no-color profile apply /candidate/profile.kdl -p candidate
+profile=/mere/profiles/candidate/root/profile.kdl
+printf 'CANDIDATE_PROFILE_BEGIN\n'
+cat "$profile"
+printf 'CANDIDATE_PROFILE_END\n'
+expected=$(cat /candidate/expected-package)
+grep -F "    $expected requested=" "$profile" >/dev/null || {
+    printf 'Resolved profile does not contain the expected candidate: %s\n' "$expected" >&2
+    exit 1
+}
+( cd /mere/cache && sha256sum -c /candidate/archive.sha256 ) || {
+    printf 'Install did not consume the exact candidate archive\n' >&2
+    exit 1
+}
 set --
 while IFS= read -r arg; do
     set -- "$@" "$arg"
 done < /candidate/argv
 [ "$#" -gt 0 ]
-/bin/mere shell /candidate/profile.kdl -- "$@"
+seconds=$(cat /candidate/command-timeout)
+code=0
+if [ -n "$seconds" ]; then
+    timeout -k 5 "$seconds" /bin/mere shell -p candidate -- "$@" || code=$?
+else
+    /bin/mere shell -p candidate -- "$@" || code=$?
+fi
+printf 'CANDIDATE_COMMAND_EXIT=%s\n' "$code"
+[ "$code" -eq 0 ]
 printf 'CANDIDATE_PACKAGE_SMOKE_PASS\n'

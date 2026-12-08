@@ -1,0 +1,5 @@
+{
+  "package": "htop",
+  "argv": ["/usr/bin/htop", "--version"],
+  "timeoutSeconds": 10
+}

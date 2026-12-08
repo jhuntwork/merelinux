@@ -1,10 +1,11 @@
 #!/bin/sh
 # Boot a disposable guest and test one signed x86_64 candidate package.
 set -eu
-if [ "$#" -lt 9 ] || [ "$8" != -- ]; then
-    printf 'Usage: %s ABSOLUTE_MERE NEW_ABSOLUTE_RESULTS REPO PUBLIC_KEY PACKAGE VERSION-RELEASE ARCHIVE_SHA256 -- COMMAND [ARG ...]\n' "$0" >&2
+usage() {
+    printf 'Usage: %s ABSOLUTE_MERE NEW_ABSOLUTE_RESULTS REPO PUBLIC_KEY PACKAGE VERSION-RELEASE ARCHIVE_SHA256 [--deps REPO] [--command-timeout SECONDS] -- COMMAND [ARG ...]\n' "$0" >&2
     exit 2
-fi
+}
+[ "$#" -ge 9 ] || usage
 mere=$1
 results=$2
 repo=$3
@@ -12,13 +13,30 @@ key=$4
 package=$5
 version_release=$6
 expected_hash=$7
-shift 8
+shift 7
 fail() { printf '%s\n' "$1" >&2; exit 2; }
+deps=
+command_timeout=
+while [ "$#" -gt 0 ]; do
+    case $1 in
+        --deps) [ "$#" -ge 2 ] && [ -n "$2" ] && [ -z "$deps" ] || usage; deps=$2; shift 2 ;;
+        --command-timeout) [ "$#" -ge 2 ] && [ -n "$2" ] && [ -z "$command_timeout" ] || usage; command_timeout=$2; shift 2 ;;
+        --) break ;;
+        *) usage ;;
+    esac
+done
+[ "$#" -ge 2 ] || usage
+shift
+if [ -n "$command_timeout" ]; then
+    case $command_timeout in *[!0-9]*) fail 'Invalid command timeout' ;; esac
+    [ "${#command_timeout}" -le 3 ] && [ "$command_timeout" -ge 1 ] && [ "$command_timeout" -le 600 ] ||
+        fail 'Expected command timeout between 1 and 600 seconds'
+fi
 case $mere in /*) ;; *) fail 'Mere binary path must be absolute' ;; esac
 case $results in /*) ;; *) fail 'Results path must be absolute' ;; esac
 [ -x "$mere" ] || fail 'Mere binary is not executable'
 [ "$(uname -m)" = x86_64 ] || fail 'Candidate smoke test requires an x86_64 host'
-for tool in readelf sha256sum grep; do
+for tool in readelf sha256sum grep python3; do
     command -v "$tool" >/dev/null 2>&1 || fail "Missing host utility: $tool"
 done
 case $package in ''|[!a-z0-9]*|*[!a-z0-9._+-]*) fail 'Invalid package name' ;; esac
@@ -41,10 +59,10 @@ for file in "$repo"/packages/"$package-$version_release-x86_64-"*.pkg.tar.zst; d
 done
 [ -n "$archive" ] || fail 'No candidate archive matches the requested identity'
 archive_name=${archive##*/}
-content_id=${archive_name#"$package-$version_release-x86_64-"}
-content_id=${content_id%.pkg.tar.zst}
-case $content_id in *[!0-9a-f]*) fail 'Invalid archive content ID' ;; esac
-[ "${#content_id}" -eq 64 ] || fail 'Invalid archive content ID'
+archive_id=${archive_name#"$package-$version_release-x86_64-"}
+archive_id=${archive_id%.pkg.tar.zst}
+case $archive_id in *[!0-9a-f]*) fail 'Invalid archive ID' ;; esac
+[ "${#archive_id}" -eq 64 ] || fail 'Invalid archive ID'
 for file in "$repo/repo.db" "$repo/repo.db.sig" "$key"; do
     [ -f "$file" ] && [ -r "$file" ] || fail "Missing readable input: $file"
 done
@@ -56,8 +74,9 @@ readelf -l "$mere" > "$work/mere.elf"
 if grep -q INTERP "$work/mere.elf"; then
     fail 'Candidate smoke test requires a static Mere binary'
 fi
-# Copy only the selected archive. A different version in the repository index
-# cannot be installed, and the guest is not given an upstream fallback repo.
+# The candidate repository carries only the selected archive. The optional
+# dependency mirror is isolated from it; the guest checks the installed archive
+# and profile before running the smoke command.
 mkdir -p "$work/repo/packages"
 cp "$archive" "$work/repo/packages/"
 cp "$repo/repo.db" "$repo/repo.db.sig" "$work/repo/"
@@ -69,16 +88,55 @@ cp "$key" "$work/candidate.pub"
 ( cd "$work/repo" && sha256sum repo.db repo.db.sig "packages/$archive_name" ) > "$work/repo.sha256"
 printf '%s  packages/%s\n' "$expected_hash" "$archive_name" > "$work/archive.sha256"
 ( cd "$work/repo" && sha256sum -c "$work/archive.sha256" ) || fail 'Candidate archive SHA-256 mismatch'
+# The archive ID and the store content hash are distinct. Read the latter from
+# the staged metadata; Mere verifies that metadata's signature in the guest.
+python3 - "$work/repo/repo.db" "$package" "$version_release" "$archive_id" <<'PY' > "$work/expected-package"
+from pathlib import Path
+import re
+import sqlite3
+import sys
+
+path, name, version_release, archive = sys.argv[1:]
+version, release = version_release.rsplit('-', 1)
+with sqlite3.connect(Path(path).resolve().as_uri() + '?mode=ro&immutable=1', uri=True) as db:
+    db.execute('PRAGMA trusted_schema=OFF')
+    rows = db.execute(
+        'SELECT content_hash FROM packages WHERE name=? AND version=? '
+        'AND release=? AND arch=? AND archive_hash=?',
+        (name, version, int(release), 'x86_64', archive),
+    ).fetchall()
+if len(rows) != 1 or not isinstance(rows[0][0], str) or not re.fullmatch(r'[0-9a-f]{64}', rows[0][0]):
+    raise SystemExit('Signed repository metadata does not identify exactly one candidate store object')
+print(f'package "{name}" version="{version}" release={int(release)} content-hash="{rows[0][0]}"')
+PY
+printf 'profile {\n    %s\n}\n' "$(cat "$work/expected-package")" > "$work/profile.kdl"
+printf '%s\n' "$archive_name" > "$work/archive-name"
+printf '%s\n' "$command_timeout" > "$work/command-timeout"
+if [ -n "$deps" ]; then
+    for file in "$deps/repo.db" "$deps/repo.db.sig"; do
+        [ -f "$file" ] && [ -r "$file" ] || fail "Missing readable dependency input: $file"
+    done
+    mkdir -p "$work/deps/packages"
+    cp "$deps/repo.db" "$deps/repo.db.sig" "$work/deps/"
+    copied=0
+    for file in "$deps"/packages/*.pkg.tar.zst; do
+        [ -f "$file" ] || continue
+        [ "${file##*/}" != "$archive_name" ] || continue
+        cp "$file" "$work/deps/packages/"
+        copied=1
+    done
+    [ "$copied" -eq 1 ] || fail 'Dependency mirror has no additional archives'
+    ( cd "$work/deps" && sha256sum repo.db repo.db.sig packages/*.pkg.tar.zst ) > "$work/deps.sha256"
+fi
 fingerprint_output=$("$mere" --no-color dev key fingerprint "$work/candidate.pub")
 fingerprint=${fingerprint_output##*: }
 case $fingerprint in *[!0-9a-f]*) fail 'Invalid repository public key fingerprint' ;; esac
 [ "${#fingerprint}" -eq 64 ] || fail 'Invalid repository public key fingerprint'
-printf 'repo "local" {\n    url "file:///candidate/repo"\n    trusted-fingerprints "%s"\n}\n' "$fingerprint" > "$work/config.kdl"
-printf 'profile {\n    package "%s"\n}\n' "$package" > "$work/profile.kdl"
+printf 'repo "local" {\n    url "file:///candidate/repo"\n    priority 0\n    trusted-fingerprints "%s"\n}\n' "$fingerprint" > "$work/config.kdl"
 printf '%s\n' "$@" > "$work/argv"
 MERE_CANDIDATE_INPUTS=$work
-MERE_GUEST_TESTS=0 MERE_BOOT_TESTS=0
-export MERE_CANDIDATE_INPUTS MERE_GUEST_TESTS MERE_BOOT_TESTS
+MERE_GUEST_TESTS=0 MERE_BOOT_TESTS=0 MERE_CA_SCENARIO=
+export MERE_CANDIDATE_INPUTS MERE_GUEST_TESTS MERE_BOOT_TESTS MERE_CA_SCENARIO
 script_dir=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 # mke2fs preserves staged ownership. Map the invoking user to guest UID 0
 # so setuid programs in the guest (including BusyBox) retain the right owner.
