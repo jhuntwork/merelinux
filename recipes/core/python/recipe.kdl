@@ -1,6 +1,6 @@
 recipe {
     name "python"
-    version "3.14.10"
+    version "3.14.11"
     release 1
     description "A clear and powerful object-oriented programming language,"
     url "http://www.python.org"
@@ -23,7 +23,7 @@ recipe {
 }
 
 source "https://www.python.org/ftp/python/${recipe.version}/Python-${recipe.version}.tar.xz" {
-    blake3 "54999e3124fd36ddfe0b2e89ae2d0657383b2a652fc8e52cfbd7ce9f1415e86c"
+    blake3 "d9cd6db66a39e53dff233ceb14b138cd56ee104b61bb5a2c1247e1d1824ea2fe"
 }
 
 source "musl-find_library.patch" {
