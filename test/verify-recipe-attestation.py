@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Verify a detached Mere recipe smoke attestation; never build or run a package."""
+"""Verify a signed pre-delivery Mere recipe lifecycle attestation."""
 
 import argparse
 import json
@@ -9,7 +9,7 @@ import tempfile
 from pathlib import Path
 
 STATEMENT = 'https://in-toto.io/Statement/v1'
-PREDICATE = 'https://merelinux.org/attestation/recipe-smoke/v1'
+PREDICATE = 'https://merelinux.org/attestation/recipe-lifecycle/v1'
 SHA256 = re.compile(r'[0-9a-f]{64}')
 GIT_OID = re.compile(r'(?:[0-9a-f]{40}|[0-9a-f]{64})')
 PACKAGE = re.compile(r'[a-z0-9][a-z0-9._+-]*')
@@ -45,7 +45,9 @@ def require_digest(value, pattern, label):
 
 def verify(args):
     require_digest(args.tree, GIT_OID, 'expected Git tree')
-    require_digest(args.package, PACKAGE, 'expected package')
+    require_digest(args.workflow_sha256, SHA256, 'expected workflow digest')
+    if args.smoke_package is not None:
+        require_digest(args.smoke_package, PACKAGE, 'expected smoke package')
     # Parse the same bytes Cosign verified, not a second read of a mutable file.
     statement_bytes = read_bounded(args.statement)
     bundle_bytes = read_bounded(args.bundle)
@@ -66,34 +68,58 @@ def verify(args):
     if proof['_type'] != STATEMENT or proof['predicateType'] != PREDICATE:
         raise ValueError('Unsupported attestation type')
     pred = proof['predicate']
-    exact_fields(pred, 'repository tree recipe package arch smoke materials', 'predicate')
-    for field in ('repository', 'tree', 'recipe', 'package', 'arch'):
+    exact_fields(pred, 'repository tree recipe arch workflow validation build checks smoke mereSha256', 'predicate')
+    for field in ('repository', 'tree', 'recipe', 'arch'):
         if pred[field] != getattr(args, field):
             raise ValueError(f'Attestation does not match expected {field}')
-    exact_fields(pred['smoke'], 'runner exitCode', 'smoke')
-    if (pred['smoke']['runner'] != 'recipe-smoke' or
-            type(pred['smoke']['exitCode']) is not int or pred['smoke']['exitCode'] != 0):
-        raise ValueError('Required installed-package smoke test did not pass')
-    materials = pred['materials']
-    exact_fields(materials, 'mereSha256 runnerSha256 dependencyManifestSha256', 'materials')
-    for key, value in materials.items():
-        require_digest(value, SHA256, key)
+    exact_fields(pred['workflow'], 'name sha256 runId', 'workflow identity')
+    workflow = pred['workflow']
+    if workflow['name'] != args.workflow or workflow['sha256'] != args.workflow_sha256:
+        raise ValueError('Attestation does not identify the approved workflow')
+    require_digest(workflow['runId'], re.compile(r'[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}'), 'Swamp run ID')
+    require_digest(pred['mereSha256'], SHA256, 'Mere executable SHA-256')
+    for stage in ('validation', 'build'):
+        if pred[stage] != 'passed':
+            raise ValueError(f'Required {stage} did not pass')
+    checks = pred['checks']
+    if not isinstance(checks, dict) or set(checks) != set(args.require_check):
+        raise ValueError('Recipe-check evidence does not match required checks')
+    if any(status != 'passed' for status in checks.values()):
+        raise ValueError('A required recipe check did not pass')
 
     subjects = proof['subject']
-    if not isinstance(subjects, list) or len(subjects) != 1:
-        raise ValueError('Expected exactly one tested package archive')
-    subject = subjects[0]
-    exact_fields(subject, 'name digest', 'archive subject')
-    archive = subject['name']
-    pattern = (re.escape(args.package) + r'-[A-Za-z0-9._+~:-]+-[0-9]+-' +
-               re.escape(args.arch) + r'-[0-9a-f]{64}\.pkg\.tar\.zst')
-    if not isinstance(archive, str) or not re.fullmatch(pattern, archive):
-        raise ValueError('Archive name does not match expected package and architecture')
-    exact_fields(subject['digest'], 'sha256', 'archive digest')
-    archive_sha256 = subject['digest']['sha256']
-    require_digest(archive_sha256, SHA256, 'archive SHA-256')
+    if not isinstance(subjects, list) or not subjects:
+        raise ValueError('Expected at least one build output')
+    archives = {}
+    suffix = (r'-[A-Za-z0-9._+~:-]+-[0-9]+-(?:' + re.escape(args.arch) +
+              r'|any)-[0-9a-f]{64}\.pkg\.tar\.zst')
+    for subject in subjects:
+        exact_fields(subject, 'name digest', 'archive subject')
+        archive = subject['name']
+        if (not isinstance(archive, str) or archive in archives or
+                not re.fullmatch(PACKAGE.pattern + suffix, archive)):
+            raise ValueError('Invalid or duplicate build output archive')
+        exact_fields(subject['digest'], 'sha256', 'archive digest')
+        digest = subject['digest']['sha256']
+        require_digest(digest, SHA256, 'archive SHA-256')
+        archives[archive] = digest
+
+    smoke = pred['smoke']
+    if args.smoke_package is None:
+        if smoke != {'status': 'not-required'}:
+            raise ValueError('Expected explicit not-required smoke evidence')
+    else:
+        exact_fields(smoke, 'status runner archive archiveSha256 runnerSha256 dependencyManifestSha256', 'smoke')
+        if smoke['status'] != 'passed' or smoke['runner'] != 'recipe-smoke':
+            raise ValueError('Required installed-package smoke test did not pass')
+        archive = smoke['archive']
+        if (not isinstance(archive, str) or not re.fullmatch(re.escape(args.smoke_package) + suffix, archive)
+                or archive not in archives or archives[archive] != smoke['archiveSha256']):
+            raise ValueError('Smoke did not test the required build output')
+        for key in ('runnerSha256', 'dependencyManifestSha256'):
+            require_digest(smoke[key], SHA256, key)
     return {'tree': args.tree, 'recipe': args.recipe, 'arch': args.arch,
-            'archive': archive, 'archiveSha256': archive_sha256}
+            'workflow': workflow, 'archives': archives, 'smoke': smoke['status']}
 
 
 def main():
@@ -103,9 +129,13 @@ def main():
                         help='trusted verifier key, not supplied by the attestation')
     parser.add_argument('--statement', type=Path, required=True)
     parser.add_argument('--bundle', type=Path, required=True)
-    for item in ('repository', 'tree', 'recipe', 'package'):
+    for item in ('repository', 'tree', 'recipe', 'workflow', 'workflow-sha256'):
         parser.add_argument(f'--{item}', required=True)
-    parser.add_argument('--arch', choices=['x86_64'], required=True)
+    parser.add_argument('--arch', choices=['x86_64', 'aarch64'], required=True)
+    parser.add_argument('--require-check', action='append', default=[])
+    smoke = parser.add_mutually_exclusive_group(required=True)
+    smoke.add_argument('--smoke-package', help='require a passing smoke test of this build output')
+    smoke.add_argument('--no-smoke-required', action='store_true', help='policy permits no smoke test')
     try:
         result = verify(parser.parse_args())
     except (OSError, ValueError, subprocess.SubprocessError) as error:

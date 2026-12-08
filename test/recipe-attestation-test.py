@@ -14,23 +14,27 @@ COSIGN = os.environ.get('COSIGN', 'cosign')
 VERIFIER = Path(__file__).with_name('verify-recipe-attestation.py')
 TREE = 'a' * 40
 REPO = 'jhuntwork/merelinux'
+WORKFLOW = '@jeremy/mere-dev/recipe-candidate-validation'
+ARCHIVE = f'htop-3.5.3-1-x86_64-{"b" * 64}.pkg.tar.zst'
 
 
 def fixture():
     return {
         '_type': 'https://in-toto.io/Statement/v1',
-        'predicateType': 'https://merelinux.org/attestation/recipe-smoke/v1',
+        'predicateType': 'https://merelinux.org/attestation/recipe-lifecycle/v1',
         'subject': [{
-            'name': f'htop-3.5.3-1-x86_64-{"b" * 64}.pkg.tar.zst',
+            'name': ARCHIVE,
             'digest': {'sha256': 'c' * 64},
         }],
         'predicate': {
             'repository': REPO, 'tree': TREE, 'recipe': 'extra/htop',
-            'package': 'htop', 'arch': 'x86_64',
-            'smoke': {'runner': 'recipe-smoke', 'exitCode': 0},
-            'materials': {key: 'd' * 64 for key in (
-                'mereSha256', 'runnerSha256', 'dependencyManifestSha256',
-            )},
+            'arch': 'x86_64', 'mereSha256': 'd' * 64,
+            'workflow': {'name': WORKFLOW, 'sha256': 'f' * 64,
+                         'runId': '12345678-1234-1234-1234-123456789abc'},
+            'validation': 'passed', 'build': 'passed', 'checks': {'recipe-check': 'passed'},
+            'smoke': {'status': 'passed', 'runner': 'recipe-smoke', 'archive': ARCHIVE,
+                      'archiveSha256': 'c' * 64, 'runnerSha256': 'd' * 64,
+                      'dependencyManifestSha256': 'e' * 64},
         },
     }
 
@@ -56,19 +60,24 @@ class AttestationTest(unittest.TestCase):
         self.cosign('sign-blob', '--yes', '--key', self.path / f'{key}.key',
                     '--signing-config', self.config, '--bundle', self.bundle, self.statement)
 
-    def check(self, tree=TREE):
+    def check(self, tree=TREE, smoke=True, workflow_sha256='f' * 64):
         return subprocess.run([
             sys.executable, VERIFIER, '--cosign', COSIGN, '--statement', self.statement,
             '--bundle', self.bundle, '--public-key', self.path / 'trusted.pub',
             '--repository', REPO, '--tree', tree, '--recipe', 'extra/htop',
-            '--package', 'htop', '--arch', 'x86_64',
+            '--arch', 'x86_64', '--workflow', WORKFLOW, '--workflow-sha256', workflow_sha256,
+            '--require-check', 'recipe-check',
+            *(['--smoke-package', 'htop'] if smoke else ['--no-smoke-required']),
         ], text=True, capture_output=True, timeout=35)
 
     def test_signature_and_tree(self):
         self.signed(fixture())
         result = self.check()
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertEqual(json.loads(result.stdout)['archiveSha256'], 'c' * 64)
+        self.assertEqual(json.loads(result.stdout)['archives'][ARCHIVE], 'c' * 64)
+        result = self.check(workflow_sha256='0' * 64)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn('approved workflow', result.stderr)
         result = self.check('e' * 40)
         self.assertNotEqual(result.returncode, 0)
         self.assertIn('expected tree', result.stderr)
@@ -85,8 +94,12 @@ class AttestationTest(unittest.TestCase):
             ('repository', 'another/repo', 'expected repository'),
             ('arch', 'aarch64', 'expected arch'),
             ('recipe', 'core/python', 'expected recipe'),
-            ('smoke', {'runner': 'recipe-smoke', 'exitCode': False}, 'did not pass'),
-            ('materials', {}, 'Invalid fields in materials'),
+            ('validation', 'skipped', 'Required validation'),
+            ('build', 'failed', 'Required build'),
+            ('checks', {}, 'required checks'),
+            ('checks', {'recipe-check': 'skipped'}, 'did not pass'),
+            ('smoke', {**fixture()['predicate']['smoke'], 'status': 'skipped'}, 'did not pass'),
+            ('smoke', {**fixture()['predicate']['smoke'], 'archiveSha256': '0' * 64}, 'required build output'),
         ]
         for field, value, error in cases:
             with self.subTest(field=field):
@@ -97,10 +110,18 @@ class AttestationTest(unittest.TestCase):
                 self.assertNotEqual(result.returncode, 0)
                 self.assertIn(error, result.stderr)
 
-        self.signed(json.dumps(fixture()).replace('"exitCode": 0', '"exitCode": 1, "exitCode": 0'))
+        self.signed(json.dumps(fixture()).replace('"build": "passed"', '"build": "failed", "build": "passed"'))
         result = self.check()
         self.assertNotEqual(result.returncode, 0)
         self.assertIn('Duplicate JSON field', result.stderr)
+
+    def test_no_smoke_requires_policy_permission(self):
+        proof = fixture()
+        proof['predicate']['smoke'] = {'status': 'not-required'}
+        self.signed(proof)
+        permitted = self.check(smoke=False)
+        self.assertEqual(permitted.returncode, 0, permitted.stderr)
+        self.assertNotEqual(self.check().returncode, 0)
 
 
 if __name__ == '__main__':
