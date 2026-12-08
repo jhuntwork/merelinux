@@ -1,0 +1,36 @@
+{
+  "_type": "https://in-toto.io/Statement/v1",
+  "predicateType": "https://merelinux.org/attestation/recipe-lifecycle/v1",
+  "subject": [
+    {
+      "name": "libxkbcommon-1.13.3-1-x86_64-6e9b24aac5e9e4c7eb765fd042588f9d09e84d6a3311582a35d1013fd81d96df.pkg.tar.zst",
+      "digest": {
+        "sha256": "a778560b624bc22778a66cf17e2f91e4a3e34caf220e1e8dc7b3278ed8681d39"
+      }
+    },
+    {
+      "name": "libxkbcommon-dev-1.13.3-1-x86_64-47ca4fcb6b040f828da49a75563baab6242a677fd7d299a61ec23ae9f0d8a89c.pkg.tar.zst",
+      "digest": {
+        "sha256": "7bb64695799268c98492f5c8a142de8093e81a8471a6d6eb06b8b025fde8fdad"
+      }
+    }
+  ],
+  "predicate": {
+    "repository": "jhuntwork/merelinux",
+    "tree": "05c286befa3abd9487c09eb05d399e3bde74c74d",
+    "recipe": "desktop/libxkbcommon",
+    "arch": "x86_64",
+    "workflow": {
+      "name": "@jeremy/mere-dev/recipe-candidate-validation",
+      "sha256": "f9eefa57e8d5da2db049ed3d64da4ea204654ad8bd46db0b4511a026682abd4b",
+      "runId": "3294ba54-4c29-4fed-bfe3-4ec3bfb8ba9a"
+    },
+    "validation": "passed",
+    "build": "passed",
+    "checks": {},
+    "smoke": {
+      "status": "not-required"
+    },
+    "mereSha256": "9a45fece3a87a94407da7971372291d3f44ab954cb7fa3e0b753185cd99078d8"
+  }
+}
