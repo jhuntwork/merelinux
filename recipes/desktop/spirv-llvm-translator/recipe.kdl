@@ -6,13 +6,13 @@ recipe {
     url "https://github.com/KhronosGroup/SPIRV-LLVM-Translator"
     archs "aarch64" "x86_64"
     licenses "Apache"
-    depends "busybox" \
-            "cmake" \
+    depends "cmake" \
             "llvm" \
             "llvm-dev" \
             "mimalloc-dev" \
             "musl-dev" \
             "ninja" \
+            "spirv-headers" \
             "spirv-tools" \
             "spirv-tools-dev" \
             "zlib-ng-dev"
@@ -22,19 +22,9 @@ source "https://github.com/KhronosGroup/SPIRV-LLVM-Translator/archive/refs/tags/
     blake3 "7635d7b8a46ee54e399215b8fd59696621a41efec3b0280d41b1b2cc79c4aba7"
 }
 
-// Use the headers revision upstream selects for the translator's build.
-source "https://github.com/KhronosGroup/SPIRV-Headers/archive/5c6004e758e0c80185ef2cee93ae5c10fa342a5b.tar.gz" {
-    save-as "spirv-headers-5c6004e758e0c80185ef2cee93ae5c10fa342a5b.tar.gz"
-    blake3 "2066a9bd807726dd24284e0e3e59126c34775c098d19e9a7c375cfb2ba548d4e"
-}
-
 prepare {
     script r#"
-        headers=5c6004e758e0c80185ef2cee93ae5c10fa342a5b
-        test "$(tr -d '\r\n' < spirv-headers-tag.conf)" = "$headers"
-        mkdir -p custom/spirv-headers custom/llvm
-        tar -xf "${MERE_SOURCES_DIR}/spirv-headers-$headers.tar.gz" \
-            --strip-components=1 -C custom/spirv-headers
+        mkdir -p custom/llvm
         cp /usr/lib/cmake/llvm/* custom/llvm/
         sed -i '/^get_filename_component(_IMPORT_PREFIX.*CMAKE_CURRENT_LIST_FILE/,/^if(_IMPORT_PREFIX STREQUAL/c\set(_IMPORT_PREFIX "/usr")' custom/llvm/LLVMExports.cmake
         sed -i '/^get_filename_component(LLVM_INSTALL_PREFIX/d' custom/llvm/LLVMConfig.cmake
@@ -49,8 +39,8 @@ build {
             -DCMAKE_BUILD_TYPE=Release \
             -DBUILD_SHARED_LIBS=OFF \
             -DLLVM_DIR="$(pwd)/custom/llvm" \
-            -DLLVM_EXTERNAL_SPIRV_HEADERS_SOURCE_DIR="$(pwd)/custom/spirv-headers"
-        ninja -C build
+            -DLLVM_EXTERNAL_SPIRV_HEADERS_SOURCE_DIR=/usr
+        ninja -C build -j2
     "#
 }
 
