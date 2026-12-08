@@ -230,30 +230,32 @@ Supply the official `config.kdl` and `mere.pub` in `trust-inputs` (for example
 from a previous QEMU run's `inputs/`), and two snapshots of the same public
 repository (`repo.db`, `repo.db.sig`, and `packages/`). Keep the snapshots and
 archives together. The before snapshot must make `linux`, `busybox`, `dinit`,
-`python`, and `ca-certs` and their dependencies installable. The after snapshot
-must upgrade both `python` and `ca-certs` and change the bundle bytes. For
-example, use the x86_64 Python 3.14.3-9 and `ca-certs` 8.23.0-1 snapshot before,
-and Python 3.14.10-1 and `ca-certs` 8.23.0-2 after. Only include the package
-archives needed for initial installation or upgrade (including new dependencies)
-to keep the disposable disks small. The launcher changes only the repository
-transport URLs. Mere still verifies the public metadata and package signatures.
-Neither host preparation nor the guest needs network access.
+`python`, and `ca-certs` and their dependencies installable. The before package must
+provide regular `/etc/ssl` defaults and a bundle at `/usr/share/mere/ca-bundle.pem`.
+The after snapshot must upgrade `ca-certs` to a package that ships symlink
+defaults. For example, use `ca-certs` 8.23.0-3 before and 8.23.0-4 after; Python
+can stay on the same version. Only include the archives needed for initial
+installation and upgrade (including new dependencies) to keep the disposable
+disks small. The launcher changes only the repository transport URLs. Mere
+still verifies the public metadata and package signatures. Neither host
+preparation nor the guest needs network access.
 
-The launcher runs both a stock upgrade and one with an administrator-managed
-`/etc/ssl/cert.pem` containing a test CA. The stock case requires both live CA
-paths to match the newly installed package's bundle. The admin case requires
-that the custom file survive byte for byte and that Python still load the local
-CA. Both use Python's default SSL context with no overrides. Each case preserves
-its profile/package identities, signed input hashes, setup log, and serial log.
+- **Stock paths:** The fixture removes only the untouched defaults in the
+  disposable guest, so the next activation tests unoccupied `/etc/ssl` paths.
+  It verifies all three relative symlinks, rolls back and forward to check that
+  the same links follow the active generation, then deletes the obsolete
+  generation and runs `mere store clean`. The test requires the old bundle's
+  store object to be gone and all three links to still resolve to the active one.
+- **Administrator trust:** The fixture adds a local test CA to `/etc/ssl/cert.pem`
+  before upgrading. It requires all three existing files to survive byte for
+  byte and Python to still load the local CA through its default SSL context.
+  It does not expect Mere to migrate any existing files.
 
-**Known failure with Mere 0.24.0 and the example snapshots:** the stock case
-reports `CA_UPGRADE_STOCK_STALE` and the launcher exits nonzero. Activation
-creates the missing `cert.pem` but does not overwrite the existing curl bundle,
-even when it started out identical to the old package default. The admin case
-passes and is still run after the stock failure. This is an opt-in regression
-probe, not a CI gate. It requires the disk-backed smoke-test tools, a static
-x86_64 Mere binary, `readelf`, `openssl`, Python 3, and, when not root,
-`unshare` with unprivileged user namespaces.
+Both scenarios preserve their profile/package identities, signed input hashes,
+setup logs, and serial logs. This opt-in test requires the disk-backed smoke-test
+tools, a static x86_64 Mere binary at version 0.25.0 or later, `readelf`,
+`openssl`, Python 3, and, when not root, `unshare` with unprivileged user
+namespaces.
 
 ## Published boot contract
 
