@@ -136,6 +136,9 @@ elif [ -n "${MERE_CANDIDATE_INPUTS:-}" ]; then
     for file in archive-name archive.sha256 argv candidate.pub command-timeout config.kdl expected-package mere.elf profile.kdl repo.sha256; do
         cp "$root/candidate/$file" "$results/inputs/candidate/"
     done
+    if [ -f "$root/candidate/stdin" ]; then
+        cp "$root/candidate/stdin" "$results/inputs/candidate/"
+    fi
     sha256sum < "$kernel" > "$results/inputs/kernel.sha256"
     "$qemu" --version > "$results/inputs/qemu.version"
 fi

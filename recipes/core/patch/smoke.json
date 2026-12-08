@@ -1,0 +1,6 @@
+{
+  "package": "patch",
+  "argv": ["/usr/bin/patch", "--batch", "--directory=/tmp", "-p0"],
+  "timeoutSeconds": 15,
+  "stdin": "--- /dev/null\n+++ mere-patch-smoke.txt\n@@ -0,0 +1 @@\n+Mere package smoke test\n"
+}
