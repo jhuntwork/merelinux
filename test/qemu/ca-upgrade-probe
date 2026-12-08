@@ -2,48 +2,35 @@
 set -eu
 export PATH=/bin:/sbin:/usr/bin:/usr/sbin HOME=/root
 mkdir -p "$HOME"
-unset SSL_CERT_FILE SSL_CERT_DIR
+unset SSL_CERT_FILE SSL_CERT_DIR CURL_CA_BUNDLE
 mode=$1
+mere=/opt/mere
 profile=/mere/profiles/system/current/profile.kdl
-bundle=/etc/ssl/certs/ca-certificates.crt
+bundle=/usr/share/mere/ca-bundle.pem
 cert=/etc/ssl/cert.pem
-record() { grep "package \"$1\" version=" "$profile"; }
-ca_default() {
-    entry=$(record ca-certs)
+alias=/etc/ssl/ca-certs.pem
+curl_cert=/etc/ssl/certs/ca-certificates.crt
+record() { grep 'package "ca-certs" version=' "$profile"; }
+ca_store() {
+    entry=$(record)
     hash=$(printf '%s\n' "$entry" | sed -n 's/.* content-hash="\([0-9a-f]*\)".*/\1/p')
     [ "${#hash}" -eq 64 ] || return 1
-    set -- /mere/store/"$hash"-ca-certs-*/etc-defaults/ssl/certs/ca-certificates.crt
-    [ "$#" -eq 1 ] && [ -f "$1" ] || return 1
+    set -- /mere/store/"$hash"-ca-certs-*
+    [ "$#" -eq 1 ] && [ -f "$1$bundle" ] || return 1
     printf '%s\n' "$1"
 }
-before_python=$(record python)
-before_ca=$(record ca-certs)
-printf 'Before:\n%s\n%s\n' "$before_python" "$before_ca"
-# Require an initially untouched system bundle and save it for comparison.
-original=$(ca_default)
-cmp "$bundle" "$original"
-cp "$bundle" /tmp/before-ca.pem
-if [ "$mode" = admin ]; then
-    rm -f "$cert"
-    cp "$bundle" "$cert"
-    printf '\n' >> "$cert"
-    cat /etc/ca-upgrade-admin.pem >> "$cert"
-    sha256sum "$cert" > /tmp/admin-ca.sha256
-fi
-/opt/mere --no-color upgrade --sync -p system python ca-certs
-new_python=$(record python)
-new_ca=$(record ca-certs)
-printf 'After:\n%s\n%s\n' "$new_python" "$new_ca"
-[ "$before_python" != "$new_python" ] && [ "$before_ca" != "$new_ca" ] || {
-    printf 'Fixture must upgrade both python and ca-certs\n' >&2
-    exit 1
+check_default_links() {
+    store=$1
+    [ "$(readlink "$cert")" = ../../usr/share/mere/ca-bundle.pem ]
+    [ "$(readlink "$alias")" = ../../usr/share/mere/ca-bundle.pem ]
+    [ "$(readlink "$curl_cert")" = ../../../usr/share/mere/ca-bundle.pem ]
+    for link in "$cert" "$alias" "$curl_cert"; do
+        [ "$(readlink -f "$link")" = "$store$bundle" ]
+        cmp "$link" "$store$bundle"
+    done
 }
-new_default=$(ca_default)
-if cmp -s /tmp/before-ca.pem "$new_default"; then
-    printf 'Fixture must change the CA bundle bytes\n' >&2
-    exit 1
-fi
-python3 - "$mode" <<'PY'
+check_python_trust() {
+    python3 - "$mode" <<'PY'
 import ssl
 import sys
 from pathlib import Path
@@ -51,20 +38,65 @@ from pathlib import Path
 paths = ssl.get_default_verify_paths()
 ctx = ssl.create_default_context()
 roots = ctx.get_ca_certs(binary_form=True)
-assert roots, paths
+assert paths.cafile == '/etc/ssl/cert.pem' and roots, paths
 local_ca = ssl.PEM_cert_to_DER_cert(Path('/etc/ca-upgrade-admin.pem').read_text())
 assert (local_ca in roots) == (sys.argv[1] == 'admin'), paths
 print(sys.version.split()[0], paths.cafile, len(roots), 'default CA roots')
 PY
+}
+before_ca=$(record)
+before_store=$(ca_store)
+before_gen=$(readlink /mere/profiles/system/current)
+printf 'Before: %s\n' "$before_ca"
+# Confirm the fixture's initial /etc files are the older package defaults.
+for live in "$cert" "$alias" "$curl_cert"; do
+    [ -f "$live" ] && [ ! -L "$live" ]
+    cmp "$live" "$before_store/etc-defaults/${live#/etc/}"
+done
+if [ "$mode" = admin ]; then
+    printf '\n' >> "$cert"
+    cat /etc/ca-upgrade-admin.pem >> "$cert"
+    sha256sum "$cert" "$alias" "$curl_cert" > /tmp/admin-ca.sha256
+else
+    # Only in this disposable guest: model first activation at absent paths
+    # while retaining a real older generation to exercise rollback and GC.
+    rm "$cert" "$alias" "$curl_cert"
+fi
+"$mere" --no-color upgrade --sync ca-certs
+after_ca=$(record)
+after_store=$(ca_store)
+after_gen=$(readlink /mere/profiles/system/current)
+printf 'After: %s\n' "$after_ca"
+[ "$before_ca" != "$after_ca" ] && [ "$before_store" != "$after_store" ] && [ "$before_gen" != "$after_gen" ] || {
+    printf 'Fixture must upgrade ca-certs into a different generation\n' >&2
+    exit 1
+}
 if [ "$mode" = admin ]; then
     sha256sum -c /tmp/admin-ca.sha256
+    for live in "$cert" "$alias" "$curl_cert"; do
+        [ -f "$live" ] && [ ! -L "$live" ]
+    done
+    check_python_trust
     printf 'CA_UPGRADE_ADMIN_TRUST_PRESERVED\n'
 else
-    if ! cmp -s "$bundle" "$new_default" || ! cmp -s "$cert" "$new_default"; then
-        printf 'CA_UPGRADE_STOCK_STALE: the two live trust paths do not both match the upgraded package:\n' >&2
-        sha256sum "$bundle" "$cert" "$new_default" >&2
-        exit 1
-    fi
-    printf 'CA_UPGRADE_STOCK_BUNDLE_REFRESHED\n'
+    check_default_links "$after_store"
+    check_python_trust
+    printf 'CA_UPGRADE_DEFAULT_LINKS_SEEDED\n'
+
+    "$mere" --no-color store generation activate "${before_gen#gen-}"
+    check_default_links "$before_store"
+    "$mere" --no-color store generation activate "${after_gen#gen-}"
+    check_default_links "$after_store"
+    printf 'CA_UPGRADE_LINKS_FOLLOW_GENERATION\n'
+
+    # No retained generation should still own the old fixture store object.
+    [ "$(readlink /mere/profiles/system/current)" = "$after_gen" ]
+    [ -d "$before_store" ]
+    "$mere" --no-color store generation delete "${before_gen#gen-}"
+    "$mere" --no-color store clean
+    [ ! -e "$before_store" ] && [ ! -L "$before_store" ]
+    check_default_links "$after_store"
+    check_python_trust
+    printf 'CA_UPGRADE_LINKS_SURVIVE_GC\n'
 fi
 printf 'CA_UPGRADE_PASS\n'
