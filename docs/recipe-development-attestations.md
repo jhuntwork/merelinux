@@ -70,9 +70,11 @@ tested unless its tree is identical.
 
 ## CI adoption
 
-**Verify recipe lifecycle evidence** checks open PRs targeting `main` when
-opened or updated, and can also be dispatched manually with the PR number.
-It uses `test/recipe-attestation-policy/` from the protected checkout, fetches
+**Verify recipe lifecycle evidence** checks open PRs targeting `main` after
+**Validate recipes** finishes on a PR head. It uses the completed run only as
+an event, not as evidence: it matches the recorded commit to a current open PR
+and never downloads artifacts from that run. You can also dispatch it manually
+with the PR number. It uses `test/recipe-attestation-policy/` from the protected checkout, fetches
 the PR head without executing its code, and checks its affected recipes.
 The `recipe/lifecycle-evidence` commit status is scoped to the exact PR head;
 a missing evidence ref leaves it pending, never successful. A new declaration requires smoke; a declaration
