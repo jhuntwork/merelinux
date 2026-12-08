@@ -1,7 +1,7 @@
 recipe {
     name "llvm"
-    version "21.1.8"
-    release 14
+    version "22.1.8"
+    release 1
     description "A collection of modular and reusable compiler and toolchain technologies."
     url "htps://llvm.org"
     licenses "Apache"
@@ -22,7 +22,7 @@ recipe {
 }
 
 source "https://github.com/llvm/llvm-project/releases/download/llvmorg-${recipe.version}/llvm-project-${recipe.version}.src.tar.xz" {
-    blake3 "1426828672b9c7fd24df8a9b57bbf5c8242b10f41c5a58612a6d84effe018b78"
+    blake3 "06359550aa65f64edab687c95b3b7c1bf87f571ee41a91086c3044a4601fba66"
 }
 
 source "mere-malloc-wrapper" {
