@@ -1,0 +1,64 @@
+#!/bin/sh
+# Replay the CA bundle upgrade in two disposable, offline system guests.
+set -eu
+if [ "$#" -ne 5 ]; then
+    printf 'Usage: %s ABSOLUTE_MERE NEW_ABSOLUTE_RESULTS TRUST_INPUTS BEFORE_REPO AFTER_REPO\n' "$0" >&2
+    exit 2
+fi
+mere=$1
+results=$2
+MERE_CA_TRUST=$3
+before_repo=$4
+MERE_CA_AFTER_REPO=$5
+case $mere in /*) ;; *) printf 'Mere binary path must be absolute\n' >&2; exit 2 ;; esac
+case $results in /*) ;; *) printf 'Results path must be absolute\n' >&2; exit 2 ;; esac
+for tool in readelf openssl python3; do
+    command -v "$tool" >/dev/null 2>&1 || { printf 'Missing host utility: %s\n' "$tool" >&2; exit 2; }
+done
+for file in "$MERE_CA_TRUST/config.kdl" "$MERE_CA_TRUST/mere.pub" \
+    "$before_repo/repo.db" "$before_repo/repo.db.sig" \
+    "$MERE_CA_AFTER_REPO/repo.db" "$MERE_CA_AFTER_REPO/repo.db.sig"; do
+    [ -r "$file" ] || { printf 'Missing readable input: %s\n' "$file" >&2; exit 2; }
+done
+[ -d "$before_repo/packages" ] && [ -d "$MERE_CA_AFTER_REPO/packages" ]
+MERE_CA_BEFORE_URL=$(python3 -c 'from pathlib import Path; import sys; print(Path(sys.argv[1]).resolve().as_uri())' "$before_repo")
+work=$(mktemp -d)
+trap 'rm -rf "$work"' 0
+trap 'exit 130' INT
+trap 'exit 143' TERM
+readelf -l "$mere" > "$work/mere.elf"
+if grep -q INTERP "$work/mere.elf"; then
+    printf 'CA upgrade tests require a static Mere binary\n' >&2
+    exit 2
+fi
+openssl req -x509 -newkey ed25519 -nodes -days 2 -subj '/CN=Mere QEMU local CA test/' \
+    -addext basicConstraints=critical,CA:TRUE \
+    -keyout "$work/admin.key" -out "$work/admin.pem" > /dev/null 2>&1
+rm "$work/admin.key"
+MERE_CA_ADMIN_CERT=$work/admin.pem
+MERE_BOOT_TESTS=1 MERE_GUEST_TESTS=0 MERE_CANDIDATE_INPUTS=
+: "${QEMU_DISK_SIZE:=1024M}"
+export MERE_CA_TRUST MERE_CA_BEFORE_URL MERE_CA_AFTER_REPO MERE_CA_ADMIN_CERT
+export MERE_BOOT_TESTS MERE_GUEST_TESTS MERE_CANDIDATE_INPUTS QEMU_DISK_SIZE
+script_dir=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+mkdir "$results"
+cp "$work/mere.elf" "$results/"
+(cd "$before_repo" && sha256sum repo.db repo.db.sig packages/*.pkg.tar.zst) \
+    > "$results/before-repo.sha256"
+status=0
+for MERE_CA_SCENARIO in stock admin; do
+    export MERE_CA_SCENARIO
+    if [ "$(id -u)" -ne 0 ]; then
+        set -- unshare --user --map-root-user
+    else
+        set --
+    fi
+    if "$@" sh "$script_dir/dinit-smoke" "$mere" "$results/$MERE_CA_SCENARIO" \
+        > "$results/$MERE_CA_SCENARIO.log" 2>&1; then
+        printf '%s: PASS\n' "$MERE_CA_SCENARIO"
+    else
+        printf '%s: FAIL (see %s/%s.log)\n' "$MERE_CA_SCENARIO" "$results" "$MERE_CA_SCENARIO"
+        status=1
+    fi
+done
+exit "$status"

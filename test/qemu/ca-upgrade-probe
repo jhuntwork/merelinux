@@ -1,0 +1,70 @@
+#!/bin/sh
+set -eu
+export PATH=/bin:/sbin:/usr/bin:/usr/sbin HOME=/root
+mkdir -p "$HOME"
+unset SSL_CERT_FILE SSL_CERT_DIR
+mode=$1
+profile=/mere/profiles/system/current/profile.kdl
+bundle=/etc/ssl/certs/ca-certificates.crt
+cert=/etc/ssl/cert.pem
+record() { grep "package \"$1\" version=" "$profile"; }
+ca_default() {
+    entry=$(record ca-certs)
+    hash=$(printf '%s\n' "$entry" | sed -n 's/.* content-hash="\([0-9a-f]*\)".*/\1/p')
+    [ "${#hash}" -eq 64 ] || return 1
+    set -- /mere/store/"$hash"-ca-certs-*/etc-defaults/ssl/certs/ca-certificates.crt
+    [ "$#" -eq 1 ] && [ -f "$1" ] || return 1
+    printf '%s\n' "$1"
+}
+before_python=$(record python)
+before_ca=$(record ca-certs)
+printf 'Before:\n%s\n%s\n' "$before_python" "$before_ca"
+# Require an initially untouched system bundle and save it for comparison.
+original=$(ca_default)
+cmp "$bundle" "$original"
+cp "$bundle" /tmp/before-ca.pem
+if [ "$mode" = admin ]; then
+    rm -f "$cert"
+    cp "$bundle" "$cert"
+    printf '\n' >> "$cert"
+    cat /etc/ca-upgrade-admin.pem >> "$cert"
+    sha256sum "$cert" > /tmp/admin-ca.sha256
+fi
+/opt/mere --no-color upgrade --sync -p system python ca-certs
+new_python=$(record python)
+new_ca=$(record ca-certs)
+printf 'After:\n%s\n%s\n' "$new_python" "$new_ca"
+[ "$before_python" != "$new_python" ] && [ "$before_ca" != "$new_ca" ] || {
+    printf 'Fixture must upgrade both python and ca-certs\n' >&2
+    exit 1
+}
+new_default=$(ca_default)
+if cmp -s /tmp/before-ca.pem "$new_default"; then
+    printf 'Fixture must change the CA bundle bytes\n' >&2
+    exit 1
+fi
+python3 - "$mode" <<'PY'
+import ssl
+import sys
+from pathlib import Path
+
+paths = ssl.get_default_verify_paths()
+ctx = ssl.create_default_context()
+roots = ctx.get_ca_certs(binary_form=True)
+assert roots, paths
+local_ca = ssl.PEM_cert_to_DER_cert(Path('/etc/ca-upgrade-admin.pem').read_text())
+assert (local_ca in roots) == (sys.argv[1] == 'admin'), paths
+print(sys.version.split()[0], paths.cafile, len(roots), 'default CA roots')
+PY
+if [ "$mode" = admin ]; then
+    sha256sum -c /tmp/admin-ca.sha256
+    printf 'CA_UPGRADE_ADMIN_TRUST_PRESERVED\n'
+else
+    if ! cmp -s "$bundle" "$new_default" || ! cmp -s "$cert" "$new_default"; then
+        printf 'CA_UPGRADE_STOCK_STALE: the two live trust paths do not both match the upgraded package:\n' >&2
+        sha256sum "$bundle" "$cert" "$new_default" >&2
+        exit 1
+    fi
+    printf 'CA_UPGRADE_STOCK_BUNDLE_REFRESHED\n'
+fi
+printf 'CA_UPGRADE_PASS\n'
