@@ -1,0 +1,30 @@
+{
+  "_type": "https://in-toto.io/Statement/v1",
+  "predicateType": "https://merelinux.org/attestation/recipe-lifecycle/v1",
+  "subject": [
+    {
+      "name": "spirv-headers-1.4.363.0+git20261120-1-x86_64-39da3b494b7c367ef4be79350c6be5ec681ff597847c6dcf9352c7f4b0d4bcb8.pkg.tar.zst",
+      "digest": {
+        "sha256": "22967cabaadc609428969a8c8e1135375dbb5a989fea4e1e8f1141c3ec873d11"
+      }
+    }
+  ],
+  "predicate": {
+    "repository": "jhuntwork/merelinux",
+    "tree": "a9d088e92cb8e6a2d076e7e297516fc53daf0834",
+    "recipe": "desktop/spirv-headers",
+    "arch": "x86_64",
+    "workflow": {
+      "name": "@jeremy/mere-dev/recipe-candidate-validation",
+      "sha256": "f9eefa57e8d5da2db049ed3d64da4ea204654ad8bd46db0b4511a026682abd4b",
+      "runId": "c1751875-3247-49cd-abc0-94db1c20f4fe"
+    },
+    "validation": "passed",
+    "build": "passed",
+    "checks": {},
+    "smoke": {
+      "status": "not-required"
+    },
+    "mereSha256": "9a45fece3a87a94407da7971372291d3f44ab954cb7fa3e0b753185cd99078d8"
+  }
+}
