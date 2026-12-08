@@ -57,9 +57,16 @@ jobs:
           fi
           [[ "$PR_NUMBER" =~ ^[1-9][0-9]{0,9}$ ]]
           details=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER")
-          jq -e --arg repo "$GITHUB_REPOSITORY" --arg sha "$GITHUB_SHA" \
-            '.state == "open" and .base.repo.full_name == $repo and .base.ref == "main" and .base.sha == $sha' \
+          jq -e --arg repo "$GITHUB_REPOSITORY" \
+            '.state == "open" and .base.repo.full_name == $repo and .base.ref == "main"' \
             <<< "$details" >/dev/null
+          # A PR's base.sha can lag after main advances. Resolve the live
+          # protected ref to ensure this run still has the current policy.
+          main_sha=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)
+          if [[ "$main_sha" != "$GITHUB_SHA" ]]; then
+            echo 'main advanced before verification; not posting a status.'
+            exit 0
+          fi
           head=$(jq -er '.head.sha | select(test("^[0-9a-f]{40}$"))' <<< "$details")
           if [[ -n "$EXPECTED_HEAD" && "$head" != "$EXPECTED_HEAD" ]]; then
             echo 'Event no longer matches current PR head; not posting a status.'
@@ -151,9 +158,10 @@ jobs:
           [[ "$PR_NUMBER" =~ ^[1-9][0-9]{0,9}$ ]]
           [[ "$PR_HEAD" =~ ^[0-9a-f]{40}$ ]]
           details=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER")
-          if ! jq -e --arg head "$PR_HEAD" --arg base "$GITHUB_SHA" \
-            '.state == "open" and .head.sha == $head and .base.sha == $base' <<< "$details" >/dev/null; then
-            echo 'PR closed or changed during verification; not posting a final status.'
+          main_sha=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)
+          if [[ "$main_sha" != "$GITHUB_SHA" ]] || ! jq -e --arg head "$PR_HEAD" --arg repo "$GITHUB_REPOSITORY" \
+            '.state == "open" and .head.sha == $head and .base.repo.full_name == $repo and .base.ref == "main"' <<< "$details" >/dev/null; then
+            echo 'PR or protected policy changed during verification; not posting a final status.'
             exit 0
           fi
           case "$VERIFIER_RESULT:$VERIFIER_STATE" in
