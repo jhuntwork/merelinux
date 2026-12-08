@@ -1,0 +1,88 @@
+Find the clang compiler-rt startup objects for native libc
+
+Since 0.17 native libc detection on Linux also asks the C compiler for
+crtbeginS.o and links the gcc crtbegin and crtend objects. Mere uses clang with
+compiler-rt, which names them clang_rt.crtbegin-<arch>.o and
+clang_rt.crtend-<arch>.o (one variant for PIE and non-PIE) and answers
+-print-file-name=crtbeginS.o with the name unchanged, so detection fails with
+LibCRuntimeNotFound.
+
+Mere-specific. Check that the code it changes still exists when upgrading zig.
+
+--- a/lib/std/zig/LibCInstallation.zig
++++ b/lib/std/zig/LibCInstallation.zig
+@@ -471,7 +471,7 @@
+ fn findNativeGccDirPosix(self: *LibCInstallation, gpa: Allocator, io: Io, args: FindNativeOptions) FindError!void {
+     self.cc_dir = try ccPrintFileName(gpa, io, .{
+         .environ_map = args.environ_map,
+-        .search_basename = "crtbeginS.o",
++        .search_basename = compilerRtCrtName(args.target.cpu.arch, "begin"),
+         .want_dirname = .only_dir,
+         .verbose = args.verbose,
+     });
+@@ -702,6 +702,18 @@
+     }
+ }
+ 
++/// Mere uses clang with compiler-rt as the host C compiler, not gcc. Its
++/// startup objects are `clang_rt.crt{begin,end}-<arch>.o`, with a single
++/// variant for PIE and non-PIE alike, instead of gcc's crtbegin{,S}.o and
++/// crtend{,S}.o.
++fn compilerRtCrtName(arch: std.Target.Cpu.Arch, comptime which: []const u8) []const u8 {
++    return switch (arch) {
++        .x86_64 => "clang_rt.crt" ++ which ++ "-x86_64.o",
++        .aarch64 => "clang_rt.crt" ++ which ++ "-aarch64.o",
++        else => "crt" ++ which ++ ".o",
++    };
++}
++
+ /// These are basenames. This data is produced with a pure function. See also
+ /// `CsuPaths`.
+ pub const CrtBasenames = struct {
+@@ -765,36 +777,36 @@
+             .linux => switch (mode) {
+                 .dynamic_lib => .{
+                     .crti = "crti.o",
+-                    .crtbegin = "crtbeginS.o",
+-                    .crtend = "crtendS.o",
++                    .crtbegin = compilerRtCrtName(target.cpu.arch, "begin"),
++                    .crtend = compilerRtCrtName(target.cpu.arch, "end"),
+                     .crtn = "crtn.o",
+                 },
+                 .dynamic_exe => .{
+                     .crt0 = "crt1.o",
+                     .crti = "crti.o",
+-                    .crtbegin = "crtbegin.o",
+-                    .crtend = "crtend.o",
++                    .crtbegin = compilerRtCrtName(target.cpu.arch, "begin"),
++                    .crtend = compilerRtCrtName(target.cpu.arch, "end"),
+                     .crtn = "crtn.o",
+                 },
+                 .dynamic_pie => .{
+                     .crt0 = "Scrt1.o",
+                     .crti = "crti.o",
+-                    .crtbegin = "crtbeginS.o",
+-                    .crtend = "crtendS.o",
++                    .crtbegin = compilerRtCrtName(target.cpu.arch, "begin"),
++                    .crtend = compilerRtCrtName(target.cpu.arch, "end"),
+                     .crtn = "crtn.o",
+                 },
+                 .static_exe => .{
+                     .crt0 = "crt1.o",
+                     .crti = "crti.o",
+-                    .crtbegin = "crtbegin.o",
+-                    .crtend = "crtend.o",
++                    .crtbegin = compilerRtCrtName(target.cpu.arch, "begin"),
++                    .crtend = compilerRtCrtName(target.cpu.arch, "end"),
+                     .crtn = "crtn.o",
+                 },
+                 .static_pie => .{
+                     .crt0 = "rcrt1.o",
+                     .crti = "crti.o",
+-                    .crtbegin = "crtbeginS.o",
+-                    .crtend = "crtendS.o",
++                    .crtbegin = compilerRtCrtName(target.cpu.arch, "begin"),
++                    .crtend = compilerRtCrtName(target.cpu.arch, "end"),
+                     .crtn = "crtn.o",
+                 },
+             },

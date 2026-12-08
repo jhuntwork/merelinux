@@ -1,0 +1,23 @@
+Use clang to detect the native target and libc on Mere
+
+std.zig.system reads /usr/bin/env as an ELF file to find the native dynamic
+linker. On Mere /usr/bin/env is a BusyBox applet, not a dynamically linked
+executable, so detection fails. clang is a dynamic executable and is always
+installed with zig because zig depends on llvm.
+
+Mere-specific. Check that the code it changes still exists when upgrading zig.
+
+--- a/lib/std/zig/system.zig
++++ b/lib/std/zig/system.zig
+@@ -1005,7 +1005,10 @@
+ 
+         // Since /usr/bin/env is hard-coded into the shebang line of many
+         // portable scripts, it's a reasonably reliable path to start with.
+-        var file_name: []const u8 = "/usr/bin/env";
++        // Mere: /usr/bin/env is a BusyBox applet, which is not a dynamically
++        // linked executable, so it cannot be used to find the dynamic linker.
++        // clang is, and is always installed alongside zig.
++        var file_name: []const u8 = "/usr/bin/clang";
+ 
+         while (true) {
+             const file = Io.Dir.openFileAbsolute(io, file_name, .{}) catch |err| switch (err) {
