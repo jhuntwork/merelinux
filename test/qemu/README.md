@@ -183,40 +183,74 @@ rejected before boot. As with `dinit-smoke`, host replay still needs network
 access and repository retention; guest execution is offline. The fixture tests
 Mere shell/build behavior, not production service integration or bootloader setup.
 
-## Locally built candidate package smoke test
+## Recipe-local installed-package smoke tests
 
-```sh
-QEMU_TIMEOUT=120 sh test/qemu/candidate-smoke \
-    /absolute/path/to/static/mere /absolute/new/candidate-results \
-    /path/to/signed/local/repo /path/to/signing-public-key.pub \
-    htop 3.5.3-1 "$archive_sha256" -- /usr/bin/htop --version
+A recipe may opt in by placing `smoke.json` beside `recipe.kdl`. For example:
+
+```json
+{
+  "package": "htop",
+  "argv": ["/usr/bin/htop", "--version"],
+  "timeoutSeconds": 10
+}
 ```
 
-Supply the signed local development repository produced by `mere dev import`
-(`repo.db`, `repo.db.sig`, and `packages/`), its public key, the package name and
-exact `version-release`, and the expected lowercase SHA-256 of the x86_64
-archive from the build. The launcher requires exactly one matching archive,
-checks its digest before boot, and copies only that archive and the signed
-metadata. It never needs the private key.
+`package` names one built output. `argv` starts with an absolute executable
+path and is passed literally, without a shell. `timeoutSeconds` bounds the
+command inside the guest (1–600 seconds); `QEMU_TIMEOUT` separately bounds the
+whole boot and test. A command must return nonzero on failure. The `htop` check
+exercises installed binary startup; Python's check imports native modules and
+exercises SQLite and zlib. System scenarios such as packaged D-Bus startup
+belong in the separate boot suite below.
 
-The disposable guest boots with the normal published `linux`, `busybox`, and
-`dinit` packages. Host preparation may use the network; the guest has no network
-device. Inside the guest, only the supplied local repository is configured for
-candidate resolution. Mere verifies signatures, installs the candidate into a
-fresh shell profile, and executes the command as exact argv (arguments may be
-empty but cannot contain newlines). No published package can satisfy the
-candidate request. This mode is for one package that can resolve from that
-repository without additional archives. Use a command whose exit status checks
-what you care about; the launcher does not interpret the command's output.
+```sh
+python3 test/qemu/recipe-smoke validate recipes/extra/htop
+python3 test/qemu/recipe-smoke run \
+    /absolute/path/to/static/mere /absolute/new/candidate-results \
+    /path/to/signed/local/repo /path/to/signing-public-key.pub \
+    recipes/extra/htop 3.5.3-1 "$archive_sha256"
+```
 
-The x86_64 host needs the disk-backed smoke-test tools, `readelf`, and, if not
-root, `unshare` with unprivileged user namespaces so the staged guest's files are
-owned by guest UID 0. No host mounts, KVM, or loop devices are required. Set
-`QEMU_DISK_SIZE` if the candidate does not fit in the default disposable disk.
-The results directory retains `setup.log`, `serial.log`, and `inputs/` with the
-boot package identities, boot/tool hashes or versions, candidate archive digest,
-signed repository hashes, public key, profile, and exact command arguments.
-Success requires `CANDIDATE_PACKAGE_SMOKE_PASS` and a clean guest power-off.
+For a candidate with runtime dependencies, such as `recipes/core/python`, add
+`--deps /path/to/public-snapshot`. The directory contains `repo.db`,
+`repo.db.sig`, and a `packages/` directory with the required archives from that
+signed public repository snapshot. Include only the archives needed by the
+probe; the guest cannot fetch missing dependencies. The dependency snapshot
+uses the same public repository key as boot preparation. The test resolves one
+candidate output and its runtime dependencies, not an entire release set.
+
+### Testing an ad hoc command
+
+Use the same runner without a declaration:
+
+```sh
+sh test/qemu/candidate-smoke \
+    /absolute/path/to/static/mere /absolute/new/candidate-results \
+    /path/to/signed/local/repo /path/to/signing-public-key.pub \
+    htop 3.5.3-1 "$archive_sha256" --command-timeout 10 -- /usr/bin/htop --version
+```
+
+Both forms accept the signed local development repository from `mere dev import`
+(`repo.db`, `repo.db.sig`, and `packages/`), its public key, the candidate's exact
+`version-release`, and the lowercase SHA-256 of its x86_64 archive. No private
+key is needed. The launcher copies and hashes the exact archive; Mere verifies
+repository signatures and realizes a fresh profile pinned to the candidate's
+store content hash. Before running the command, the guest checks the resolved
+profile and the installed archive digest. A published package with the same
+name and version cannot substitute for the candidate. An archive already in
+the boot guest's cache is not accepted as evidence of a candidate install.
+
+The x86_64 runner uses the disk-backed boot tools, Python 3, `readelf`, a static
+Mere binary (tested with 0.25.0), and, when not root, `unshare` with unprivileged
+user namespaces. Host preparation may use the network; the guest has no
+network device. No host mounts, KVM, or loop devices are required. Increase
+`QEMU_DISK_SIZE` for larger candidates or dependency mirrors.
+
+Results include `setup.log`, `serial.log`, the resolved profile when available,
+and `inputs/` with boot identities, archive and repository hashes, exact argv,
+and the declaration for a recipe-local run. The serial log records the command
+exit status. Success requires `CANDIDATE_PACKAGE_SMOKE_PASS` and a clean guest
+power-off.
 
 ## CA bundle upgrade regression
 
