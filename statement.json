@@ -1,0 +1,36 @@
+{
+  "_type": "https://in-toto.io/Statement/v1",
+  "predicateType": "https://merelinux.org/attestation/recipe-lifecycle/v1",
+  "subject": [
+    {
+      "name": "spirv-llvm-translator-22.1.9-1-x86_64-f5300df0510e942ba67855258f6970db2864e1590d183b7c684601f31511e73a.pkg.tar.zst",
+      "digest": {
+        "sha256": "b52cd710050f7e99a44f4a87b7a530c650b23a3b23fd272af69c10f154186eb2"
+      }
+    },
+    {
+      "name": "spirv-llvm-translator-dev-22.1.9-1-x86_64-360402c33e173ab6d2a80e5edd4abeca8f098ebc132824aa2e09aa73331d1985.pkg.tar.zst",
+      "digest": {
+        "sha256": "f3f72013b95a82a8b2f59de08b98676eb0ce6db2277073c46213ec5d97b0d644"
+      }
+    }
+  ],
+  "predicate": {
+    "repository": "jhuntwork/merelinux",
+    "tree": "f45d8fb8eb704a81073ff5c2ccd977ecd5caa84f",
+    "recipe": "desktop/spirv-llvm-translator",
+    "arch": "x86_64",
+    "workflow": {
+      "name": "@jeremy/mere-dev/recipe-candidate-validation",
+      "sha256": "f9eefa57e8d5da2db049ed3d64da4ea204654ad8bd46db0b4511a026682abd4b",
+      "runId": "5d11a3f1-5e09-4379-859d-99f5e67e2818"
+    },
+    "validation": "passed",
+    "build": "passed",
+    "checks": {},
+    "smoke": {
+      "status": "not-required"
+    },
+    "mereSha256": "9a45fece3a87a94407da7971372291d3f44ab954cb7fa3e0b753185cd99078d8"
+  }
+}
