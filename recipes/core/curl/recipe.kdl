@@ -1,7 +1,7 @@
 recipe {
     name "curl"
     version "8.23.0"
-    release 3
+    release 4
     description "A command-line tool for transferring data with URL syntax"
     url "https://curl.se"
     licenses "GPL2"
@@ -59,11 +59,11 @@ install {
         # The system generation owns this copy; unlike /etc defaults it
         # follows the installed ca-certs package on upgrade and rollback.
         install -m0644 ca-bundle.crt "${DESTDIR}/usr/share/mere/ca-bundle.pem"
-        install -m0644 ca-bundle.crt "${DESTDIR}/etc/ssl/certs/ca-certificates.crt"
-        # Mere activates regular /etc defaults but skips symlinks. Install
-        # the same bundle as files at the compatibility paths, too.
-        install -m0644 ca-bundle.crt "${DESTDIR}/etc/ssl/cert.pem"
-        install -m0644 ca-bundle.crt "${DESTDIR}/etc/ssl/ca-certs.pem"
+        # Link the standard /etc paths to the active profile's bundle, not
+        # to a store object. Mere only creates links at unoccupied paths.
+        ln -s ../../../usr/share/mere/ca-bundle.pem "${DESTDIR}/etc/ssl/certs/ca-certificates.crt"
+        ln -s ../../usr/share/mere/ca-bundle.pem "${DESTDIR}/etc/ssl/cert.pem"
+        ln -s ../../usr/share/mere/ca-bundle.pem "${DESTDIR}/etc/ssl/ca-certs.pem"
     "#
 }
 
