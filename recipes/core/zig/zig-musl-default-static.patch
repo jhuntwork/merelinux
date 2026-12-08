@@ -1,0 +1,26 @@
+Do not default native musl to dynamic linking
+
+Compilation.Config.resolve links dynamically by default for a native glibc or
+musl target that links libc. That breaks building against static libraries
+shipped by a musl system. Leave musl to the static default; an explicit link
+mode or a dynamic library still selects dynamic linking.
+
+Mere-specific. Check that the code it changes still exists when upgrading zig.
+
+--- a/src/Compilation/Config.zig
++++ b/src/Compilation/Config.zig
+@@ -269,8 +269,12 @@
+         if (options.any_dyn_libs) break :b .dynamic;
+ 
+         if (explicitly_exe_or_dyn_lib and link_libc) {
+-            // When using the native glibc/musl ABI, dynamic linking is usually what people want.
+-            if (options.resolved_target.is_native_abi and (target.isGnuLibC() or target.isMuslLibC())) {
++            // When using the native glibc ABI, dynamic linking is usually what people want.
++            // Mere: musl is not included. A system that ships static libraries
++            // for its native musl libc must still be able to link against them,
++            // so musl follows the default below (static) unless the build asks
++            // for dynamic linking or links a dynamic library.
++            if (options.resolved_target.is_native_abi and target.isGnuLibC()) {
+                 break :b .dynamic;
+             }
+ 

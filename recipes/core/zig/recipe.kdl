@@ -1,6 +1,6 @@
 recipe {
     name "zig"
-    version "0.16.0"
+    version "0.17.1"
     release 1
     description "The Zig Programming Language Compiler"
     url "https://ziglang.org"
@@ -20,19 +20,29 @@ recipe {
             "zstd-dev"
 }
 
-source "https://ziglang.org/download/0.16.0/zig-0.16.0.tar.xz" {
-    blake3 "c216f4206ded117946e334b129300ba6716aa2a56e200943f27d66f6c6fad755"
+source "https://ziglang.org/download/${recipe.version}/zig-${recipe.version}.tar.xz" {
+    blake3 "ed7ad378d982c17ea2f7d7a75a789e4a8fee15e17848142ce1cdf2080d86c9b1"
 }
 
-source "zigc-no-builtin.patch" {
-    blake3 "43b4724bf5a528b633517ef853c94d8ecd3c939b190ef7cec1e96f84b66fbb3a"
+source "zig-native-libc-clang.patch" {
+    blake3 "bea03181139c527bf083b6bf7efd0552d425075c1e5b4e40b1084c6694632d71"
+}
+
+source "zig-musl-default-static.patch" {
+    blake3 "aab595f8e9c487d1d36e458182b88724a401d575b872222527167e2c5c766d31"
+}
+
+source "zig-compiler-rt-crt.patch" {
+    blake3 "0ef261e0e71b3f0aab57514af252af149dd8443ced8ae62d709e91b9dd2f73a1"
 }
 
 prepare {
     script r#"
-        sed -i 's@/usr/bin/env@/usr/bin/clang@g' lib/std/zig/system.zig
-        sed -i 's@ or target.isMuslLibC()@@' src/Compilation/Config.zig
-        patch -Np1 -i "${MERE_SOURCES_DIR}/zigc-no-builtin.patch"
+        # Each patch explains itself in its header. Phases run under sh -e, so a
+        # patch that no longer applies fails the build.
+        for p in zig-native-libc-clang zig-musl-default-static zig-compiler-rt-crt; do
+            patch -Np1 -i "${MERE_SOURCES_DIR}/${p}.patch"
+        done
     "#
 }
 
