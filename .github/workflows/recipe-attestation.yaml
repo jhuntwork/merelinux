@@ -1,0 +1,63 @@
+name: Verify recipe lifecycle evidence
+
+on:
+  workflow_dispatch:
+    inputs:
+      pull-request:
+        description: Pull request number to verify against main
+        required: true
+        type: string
+
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  verify:
+    if: github.repository == 'jhuntwork/merelinux' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Read PR identity and fetch source objects without checking them out
+        id: pr
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ inputs.pull-request }}
+        run: |
+          set -euo pipefail
+          [[ "$PR_NUMBER" =~ ^[1-9][0-9]{0,9}$ ]]
+          details=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER")
+          jq -e --arg repo "$GITHUB_REPOSITORY" --arg sha "$GITHUB_SHA" \
+            '.state == "open" and .base.repo.full_name == $repo and .base.ref == "main" and .base.sha == $sha' \
+            <<< "$details" >/dev/null
+          head=$(jq -er '.head.sha | select(test("^[0-9a-f]{40}$"))' <<< "$details")
+          git fetch --no-tags --no-recurse-submodules origin "refs/pull/$PR_NUMBER/head"
+          test "$(git rev-parse FETCH_HEAD)" = "$head"
+          printf 'head=%s\n' "$head" >> "$GITHUB_OUTPUT"
+      - name: Install checksum-pinned Cosign
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          curl -fsSL --max-time 120 https://github.com/sigstore/cosign/releases/download/v3.1.6/cosign-linux-amd64 -o cosign
+          printf '%s  cosign\n' 318a99ade4156a0c4113aa983b46c0a0830fa7896a096c63121ee47b610a94c6 | sha256sum -c -
+          chmod 0755 cosign
+      - name: Verify signed recipe lifecycle evidence
+        env:
+          PR_HEAD: ${{ steps.pr.outputs.head }}
+        run: |
+          set -euo pipefail
+          python3 test/verify-pr-recipe-evidence.py --base "$GITHUB_SHA" --head "$PR_HEAD" --cosign "$RUNNER_TEMP/cosign"
+      - name: Confirm the PR head and base did not change during verification
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ inputs.pull-request }}
+          PR_HEAD: ${{ steps.pr.outputs.head }}
+        run: |
+          set -euo pipefail
+          gh api "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER" | jq -e --arg head "$PR_HEAD" --arg base "$GITHUB_SHA" \
+            '.state == "open" and .head.sha == $head and .base.sha == $base' >/dev/null

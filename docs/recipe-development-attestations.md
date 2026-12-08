@@ -70,11 +70,32 @@ tested unless its tree is identical.
 
 ## CI adoption
 
-This verifier does not enroll a key, attach evidence to Git refs, or change
-GitHub Actions. Once the Swamp producer and evidence lookup are in place, the
-recipe syntax-only check can be replaced by lifecycle evidence verification.
-Keep the separate CI image smoke check for workflow/image changes: it tests the
-CI environment, not a candidate recipe.
+The manual **Verify recipe lifecycle evidence** Actions job runs from `main`.
+Give it an open PR number targeting `main`. It uses `test/recipe-attestation-policy/`
+from the protected checkout, fetches the PR head without executing its code,
+and checks its affected recipes. A new declaration requires smoke; a declaration
+on the base branch cannot be removed or redirected through this check. A recipe
+removal is reported separately because it has no candidate archive. The pilot
+requires x86_64 and no extra named recipe checks.
+
+After a successful Swamp signing run, publish a detached Git commit containing
+only `statement.json` and `bundle.json` at its root. Push it to the canonical
+ref on the target repository without force:
+
+```text
+refs/attestations/<tested-tree>/<category>/<recipe>/x86_64
+```
+
+For example, from a separate evidence checkout, push with
+`git push origin "HEAD:refs/attestations/$tested_tree/extra/htop/x86_64"`.
+Do not commit these files to the tested source branch or include private keys,
+archives, or logs in the evidence ref. If there is no matching signed ref, the
+manual check fails rather than falling back to a previously tested tree.
+
+The PR syntax check remains active while the manual check is piloted. Once
+normal maintainer delivery publishes evidence refs, the syntax-only check can
+be replaced. Keep the separate CI image smoke check for workflow/image changes:
+it tests the CI environment, not a candidate recipe.
 
 Run the verifier's local tests with disposable keys:
 
