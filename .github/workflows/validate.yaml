@@ -24,7 +24,7 @@ jobs:
           git fetch --depth=1 origin "$GITHUB_SHA"
           git checkout --detach FETCH_HEAD
 
-      - name: Validate changed recipes
+      - name: Validate recipe and smoke declarations
         run: |
           set -eu
           cd "$GITHUB_WORKSPACE"
@@ -35,13 +35,32 @@ jobs:
           fi
 
           git fetch --depth=50 origin "$GITHUB_BASE_REF"
+          range="origin/$GITHUB_BASE_REF...$GITHUB_SHA"
+
+          if ! git diff --quiet "$range" -- test/qemu/recipe-smoke .github/workflows/validate.yaml; then
+            smoke_specs=$(git ls-files ':(glob)recipes/*/*/smoke.json')
+          else
+            smoke_specs=$(
+              git diff --name-only --no-renames "$range" \
+                | awk -F / '$1 == "recipes" && NF == 4 && ($4 == "recipe.kdl" || $4 == "smoke.json") {
+                    print $1 "/" $2 "/" $3 "/smoke.json"
+                  }' \
+                | sort -u
+            )
+          fi
+          printf '%s\n' "$smoke_specs" | while IFS= read -r spec; do
+            [ -n "$spec" ] || continue
+            # A declaration can be removed to opt out of the package smoke test.
+            [ -e "$spec" ] || [ -L "$spec" ] || continue
+            python3 test/qemu/recipe-smoke validate "${spec%/*}"
+          done
 
           changed_recipes=$(
-            git diff --name-only "origin/$GITHUB_BASE_REF...$GITHUB_SHA" \
+            git diff --name-only --diff-filter=ACMRT "$range" \
               | grep '^recipes/[^/][^/]*/[^/][^/]*/recipe\.kdl$' || true
           )
 
-          if ! git diff --quiet "origin/$GITHUB_BASE_REF...$GITHUB_SHA" -- .github/workflows/build.yaml .github/workflows/validate.yaml; then
+          if ! git diff --quiet "$range" -- .github/workflows/build.yaml .github/workflows/validate.yaml; then
             printf '%s\n' 'Smoke-testing the CI image.'
             mere --version
             curl --fail --silent --show-error --max-time 30 https://pkgs.merelinux.org/config.kdl >/dev/null
