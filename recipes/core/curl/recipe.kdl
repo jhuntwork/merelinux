@@ -1,7 +1,7 @@
 recipe {
     name "curl"
     version "8.23.0"
-    release 2
+    release 3
     description "A command-line tool for transferring data with URL syntax"
     url "https://curl.se"
     licenses "GPL2"
@@ -55,7 +55,10 @@ build {
 install {
     script r#"
         make DESTDIR="${DESTDIR}" install
-        install -d "${DESTDIR}/etc/ssl/certs"
+        install -d "${DESTDIR}/usr/share/mere" "${DESTDIR}/etc/ssl/certs"
+        # The system generation owns this copy; unlike /etc defaults it
+        # follows the installed ca-certs package on upgrade and rollback.
+        install -m0644 ca-bundle.crt "${DESTDIR}/usr/share/mere/ca-bundle.pem"
         install -m0644 ca-bundle.crt "${DESTDIR}/etc/ssl/certs/ca-certificates.crt"
         # Mere activates regular /etc defaults but skips symlinks. Install
         # the same bundle as files at the compatibility paths, too.
@@ -86,7 +89,8 @@ package "libcurl-dev" {
 }
 
 package "ca-certs" {
-    files "etc/ssl/certs/ca-certificates.crt" \
+    files "usr/share/mere/ca-bundle.pem" \
+          "etc/ssl/certs/ca-certificates.crt" \
           "etc/ssl/cert.pem" \
           "etc/ssl/ca-certs.pem"
 }
