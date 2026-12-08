@@ -1,6 +1,6 @@
 recipe {
     name "liburcu"
-    version "0.15.6"
+    version "0.15.7"
     release 1
     description "Userspace Read-Copy-Update library"
     url "https://liburcu.org"
@@ -13,7 +13,7 @@ recipe {
 }
 
 source "https://lttng.org/files/urcu/userspace-rcu-${recipe.version}.tar.bz2" {
-    blake3 "f091bd339f2c4a541786719d8f8d0fa9783c2148d414199b5ddb99849753b8d1"
+    blake3 "9564db975f18e6f8bd93d1326f78adb072227238e211ae3683edbb524c5238aa"
 }
 
 build {
