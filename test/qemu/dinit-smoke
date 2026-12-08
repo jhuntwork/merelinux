@@ -44,15 +44,24 @@ fi
 cat "$results/setup.log"
 mv "$root/test-inputs" "$results/inputs"
 profile=$root/mere/profiles/guest/root
+if [ -n "${MERE_CA_SCENARIO:-}" ]; then
+    profile=$root/mere/profiles/system/current
+fi
 mkdir -p "$root/mere" "$root/etc/dinit.d" "$root/proc" "$root/sys" \
     "$root/dev" "$root/home" "$root/run" "$root/tmp" "$root/var/log"
-for dir in bin sbin usr lib boot; do
-    if [ -d "$profile/$dir" ]; then
-        cp -RPp "$profile/$dir" "$root/"
-    fi
-done
+if [ -n "${MERE_CA_SCENARIO:-}" ]; then
+    for dir in bin sbin usr lib; do
+        ln -s "/mere/profiles/system/current/$dir" "$root/$dir"
+    done
+else
+    for dir in bin sbin usr lib boot; do
+        if [ -d "$profile/$dir" ]; then
+            cp -RPp "$profile/$dir" "$root/"
+        fi
+    done
+fi
 # Resolve the kernel's logical symlink against this guest's store, not the host.
-kernel_target=$(readlink "$root/boot/vmlinux")
+kernel_target=$(readlink "$profile/boot/vmlinux")
 case $kernel_target in
     /mere/store/*) kernel=$root$kernel_target ;;
     *) printf 'Expected a logical store link for boot/vmlinux\n' >&2; exit 2 ;;
@@ -97,6 +106,21 @@ exec shutdown -p
 GUEST
 if [ "${MERE_GUEST_TESTS:-0}" = 1 ]; then
     sh "$script_dir/prepare-mere-tests" "$mere" "$root" "$results"
+elif [ -n "${MERE_CA_SCENARIO:-}" ]; then
+    mkdir "$root/opt" "$root/ca-upgrade-repo"
+    cp "$mere" "$root/opt/mere"
+    cp -R "$MERE_CA_AFTER_REPO/repo.db" "$MERE_CA_AFTER_REPO/repo.db.sig" \
+        "$MERE_CA_AFTER_REPO/packages" "$root/ca-upgrade-repo/"
+    sed 's|"https://pkgs.merelinux.org/mere"|"file:///ca-upgrade-repo"|' \
+        "$results/inputs/effective-config.kdl" > "$root/mere/config.kdl"
+    cp "$root/mere/config.kdl" "$results/inputs/guest-config.kdl"
+    (cd "$root/ca-upgrade-repo" && sha256sum repo.db repo.db.sig packages/*.pkg.tar.zst) \
+        > "$results/inputs/after-repo.sha256"
+    cp "$MERE_CA_ADMIN_CERT" "$root/etc/ca-upgrade-admin.pem"
+    cp "$script_dir/ca-upgrade-probe" "$root/etc/ca-upgrade-probe"
+    cp "$MERE_CA_ADMIN_CERT" "$script_dir/ca-upgrade-probe" "$results/inputs/"
+    # Power off even on an assertion failure, but fail the host run below.
+    printf '\n/bin/sh /etc/ca-upgrade-probe %s || echo CA_UPGRADE_FAIL\n' "$MERE_CA_SCENARIO" >> "$root/etc/guest-probe"
 elif [ -n "${MERE_CANDIDATE_INPUTS:-}" ]; then
     cp "$mere" "$root/bin/mere"
     cp -R "$MERE_CANDIDATE_INPUTS" "$root/candidate"
@@ -128,6 +152,8 @@ if [ "${MERE_GUEST_TESTS:-0}" = 1 ]; then
     for marker in MERE_SHELL_PASS MERE_BUILD_SCRIPT_PASS MERE_ARCHIVE_PASS MERE_FAILURE_PASS MERE_GUEST_TESTS_PASS; do
         grep -q "^$marker" "$results/serial.log"
     done
+elif [ -n "${MERE_CA_SCENARIO:-}" ]; then
+    grep -Eq '^CA_UPGRADE_PASS[[:space:]]*$' "$results/serial.log"
 elif [ -n "${MERE_CANDIDATE_INPUTS:-}" ]; then
     grep -Eq '^CANDIDATE_PACKAGE_SMOKE_PASS[[:space:]]*$' "$results/serial.log"
 fi

@@ -53,6 +53,9 @@ if [ -n "$previous" ]; then
     cp "$previous/config.kdl" "$inputs/config.kdl"
     cp "$previous/mere.pub" "$inputs/mere.pub"
     cp "$previous/profile.kdl" "$inputs/requested-profile.kdl"
+elif [ -n "${MERE_CA_SCENARIO:-}" ]; then
+    cp "$MERE_CA_TRUST/config.kdl" "$inputs/config.kdl"
+    cp "$MERE_CA_TRUST/mere.pub" "$inputs/mere.pub"
 else
     curl -fsSL https://pkgs.merelinux.org/config.kdl -o "$inputs/config.kdl"
     curl -fsSL https://pkgs.merelinux.org/mere.pub -o "$inputs/mere.pub"
@@ -63,6 +66,11 @@ if [ "$profile" = system ]; then
     # Keep the upstream trust configuration; only select the init provider.
     printf '\nsettings {\n    init-provider "dinit"\n}\n' >> "$root/mere/config.kdl"
     cp "$root/mere/config.kdl" "$inputs/effective-config.kdl"
+    if [ -n "${MERE_CA_SCENARIO:-}" ]; then
+        grep -q '"https://pkgs.merelinux.org/mere"' "$inputs/effective-config.kdl"
+        sed "s|\"https://pkgs.merelinux.org/mere\"|\"$MERE_CA_BEFORE_URL\"|" \
+            "$inputs/effective-config.kdl" > "$root/mere/config.kdl"
+    fi
     # Create the system profile layout. Without it `install` leaves system
     # activation deferred, and running as root is required to finish it.
     "$mere" --root "$root" store init
@@ -70,7 +78,9 @@ fi
 if [ -n "$previous" ]; then
     "$mere" --root "$root" profile apply "$inputs/requested-profile.kdl" -p "$profile"
 else
-    if [ "$profile" = system ]; then
+    if [ -n "${MERE_CA_SCENARIO:-}" ]; then
+        "$mere" --root "$root" install -p system linux busybox dinit python ca-certs
+    elif [ "$profile" = system ]; then
         "$mere" --root "$root" install -p system linux busybox dinit shadow mdevd mere-boot dbus
     elif [ "${MERE_GUEST_TESTS:-0}" = 1 ]; then
         "$mere" --root "$root" install -p guest linux busybox dinit zstd

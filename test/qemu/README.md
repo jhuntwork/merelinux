@@ -218,6 +218,43 @@ boot package identities, boot/tool hashes or versions, candidate archive digest,
 signed repository hashes, public key, profile, and exact command arguments.
 Success requires `CANDIDATE_PACKAGE_SMOKE_PASS` and a clean guest power-off.
 
+## CA bundle upgrade regression
+
+```sh
+QEMU_TIMEOUT=120 sh test/qemu/ca-upgrade-smoke \
+    /absolute/static/mere /absolute/new/ca-upgrade-results \
+    /path/to/trust-inputs /path/to/before-repo /path/to/after-repo
+```
+
+Supply the official `config.kdl` and `mere.pub` in `trust-inputs` (for example
+from a previous QEMU run's `inputs/`), and two snapshots of the same public
+repository (`repo.db`, `repo.db.sig`, and `packages/`). Keep the snapshots and
+archives together. The before snapshot must make `linux`, `busybox`, `dinit`,
+`python`, and `ca-certs` and their dependencies installable. The after snapshot
+must upgrade both `python` and `ca-certs` and change the bundle bytes. For
+example, use the x86_64 Python 3.14.3-9 and `ca-certs` 8.23.0-1 snapshot before,
+and Python 3.14.10-1 and `ca-certs` 8.23.0-2 after. Only include the package
+archives needed for initial installation or upgrade (including new dependencies)
+to keep the disposable disks small. The launcher changes only the repository
+transport URLs. Mere still verifies the public metadata and package signatures.
+Neither host preparation nor the guest needs network access.
+
+The launcher runs both a stock upgrade and one with an administrator-managed
+`/etc/ssl/cert.pem` containing a test CA. The stock case requires both live CA
+paths to match the newly installed package's bundle. The admin case requires
+that the custom file survive byte for byte and that Python still load the local
+CA. Both use Python's default SSL context with no overrides. Each case preserves
+its profile/package identities, signed input hashes, setup log, and serial log.
+
+**Known failure with Mere 0.24.0 and the example snapshots:** the stock case
+reports `CA_UPGRADE_STOCK_STALE` and the launcher exits nonzero. Activation
+creates the missing `cert.pem` but does not overwrite the existing curl bundle,
+even when it started out identical to the old package default. The admin case
+passes and is still run after the stock failure. This is an opt-in regression
+probe, not a CI gate. It requires the disk-backed smoke-test tools, a static
+x86_64 Mere binary, `readelf`, `openssl`, Python 3, and, when not root,
+`unshare` with unprivileged user namespaces.
+
 ## Published boot contract
 
 ```sh
