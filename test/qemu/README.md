@@ -203,6 +203,10 @@ exercises installed binary startup; Python's check imports native modules and
 exercises SQLite and zlib. System scenarios such as packaged D-Bus startup
 belong in the separate boot suite below.
 
+Pull request validation checks a declaration when `smoke.json` or its adjacent
+`recipe.kdl` changes, and checks all declarations when the validator changes.
+This validates the declaration only; it does not build packages or boot QEMU.
+
 ```sh
 python3 test/qemu/recipe-smoke validate recipes/extra/htop
 python3 test/qemu/recipe-smoke run \
