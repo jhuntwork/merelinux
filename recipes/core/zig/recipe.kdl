@@ -1,7 +1,7 @@
 recipe {
     name "zig"
     version "0.17.1"
-    release 1
+    release 2
     description "The Zig Programming Language Compiler"
     url "https://ziglang.org"
     licenses "MIT"
@@ -50,8 +50,21 @@ build {
     script r#"
         install -d build
         cd build || return 1
+
+        # Zig's compiler-rt exports stub definitions of two aarch64 function
+        # multiversioning symbols, and the generated compiler_rt.c carries
+        # them into zig2. clang's builtins archive defines them as well and is
+        # pulled in for other symbols, so the link fails with duplicate
+        # symbols. Keep the definitions from compiler_rt.c. This only affects
+        # the stage 2 compiler; Zig links the final zig itself.
+        ldflags=""
+        case "$(uname -m)" in
+            aarch64) ldflags="-Wl,--allow-multiple-definition" ;;
+        esac
+
         cmake -G Ninja \
             -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_EXE_LINKER_FLAGS="${ldflags}" \
             -DCMAKE_INSTALL_PREFIX=/usr \
             -DZIG_STATIC=On \
             -DZIG_TARGET_MCPU=baseline \
