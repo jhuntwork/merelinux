@@ -1,44 +1,26 @@
 # System CA bundle ownership
 
-## Decision
+The `ca-certs` package supplies the distro CA bundle at
+`/usr/share/mere/ca-bundle.pem`. The active system generation selects its
+contents, so package upgrades and rollbacks change the bundle without writing
+to `/etc`.
 
-Keep the distro CA bundle at `/usr/share/mere/ca-bundle.pem`, owned by `ca-certs`.
-Its bytes should follow the active system generation, including on upgrade and
-rollback. Keep administrator-managed trust separate from that package-owned file.
-Mere deliberately does not overwrite existing `/etc` files during activation;
-CA refreshes should not require an exception to that rule.
+Mere 0.25.0 and later activate these defaults as relative symlinks to that
+bundle:
 
-## Staged rollout
+| Standard path | Relative target |
+| --- | --- |
+| `/etc/ssl/cert.pem` | `../../usr/share/mere/ca-bundle.pem` |
+| `/etc/ssl/ca-certs.pem` | `../../usr/share/mere/ca-bundle.pem` |
+| `/etc/ssl/certs/ca-certificates.crt` | `../../../usr/share/mere/ca-bundle.pem` |
 
-1. Ship the package-owned bundle alongside the existing `/etc/ssl` paths. This
-   stage changes no client defaults and does not migrate or delete local files.
-   It lets new consumers require a `ca-certs` release that already provides the
-   path, including on installations that upgrade packages one at a time.
-2. Switch the curl and OpenSSL defaults together once the package-owned bundle is
-   available to both, and retain explicit client overrides such as
-   `SSL_CERT_FILE`. Test the cutover in Mere build namespaces: Mere 0.24
-   seeds their minimal `/etc` from `/etc/ssl/certs/ca-certificates.crt`, but
-   the projected `/usr/share` depends on the build profile. Audit rescue and
-   container builds before removing any compatibility files. A host that
-   installed its custom bundle at a legacy default path must
-   have a documented transition to an explicit override **before** the default
-   changes; preserving the file on disk is not enough if no consumer reads it.
+Applications continue to use their standard `/etc/ssl` paths. Mere only seeds
+an unoccupied path. Existing files and symlinks, including dangling links, are
+left alone. An administrator can replace a link with a different bundle; that
+file or link remains independent of package upgrades. If a default is deleted,
+Mere can recreate it on activation while `ca-certs` is in the system profile.
 
-Do not union the old default files into the new trust store as a compatibility
-shortcut: that would keep roots trusted even after the distro removes them.
-Do not overwrite or delete `/etc` files to perform the migration.
-
-## Cutover checks
-
-- A stock upgrade should make curl and Python/OpenSSL use the same current
-  packaged roots. Test certificate validation and rejection of a root removed
-  by the upgrade, not only the presence of a file.
-- An explicit administrator override should remain byte-for-byte intact and
-  continue to validate a chain anchored in the local CA.
-- Upgrading or rolling back a generation should move the packaged bundle with
-  the generation while leaving the administrator override alone.
-
-The offline [CA upgrade probe](../../test/qemu/README.md#ca-bundle-upgrade-regression)
-reproduces the legacy divergence and exercises administrator preservation.
-Shipping the new file alone does not make the stock legacy probe pass; that
-requires the consumer cutover.
+The default symlinks refer to the stable `/usr/share` path, not to a specific
+store object. Garbage collection of older package generations therefore does
+not break them. If the active generation does not provide `ca-certs`, the links
+can be dangling; Mere does not remove existing `/etc` entries on uninstall.
