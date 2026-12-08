@@ -1,6 +1,6 @@
 recipe {
     name "spirv-headers"
-    version "1.4.341.0"
+    version "1.4.363.0+git20261120"
     release 1
     description "SPIR-V Headers from the Khronos Group"
     url "https://github.com/KhronosGroup/SPIRV-Headers"
@@ -13,8 +13,9 @@ recipe {
             "ninja"
 }
 
-source "https://github.com/KhronosGroup/SPIRV-Headers/archive/refs/tags/vulkan-sdk-${recipe.version}.tar.gz" {
-    blake3 "9fcacf7be83a830cf97d52949afff125a36db15b486755e88f21b5f840bc3abc"
+// Snapshot after SDK 1.4.363.0, matching the SPIR-V Tools 2026.5 header pin.
+source "https://github.com/KhronosGroup/SPIRV-Headers/archive/fb1379425b16e58dcbdda7be0f8604a7f5cdce78.tar.gz" {
+    blake3 "83897b99db52d73b9837db8f563263fd102f9c4b04b7ec8936a081fe8f938248"
 }
 
 build {
