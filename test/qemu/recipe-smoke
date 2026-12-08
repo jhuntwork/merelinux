@@ -5,14 +5,18 @@ import json
 from pathlib import Path
 import re
 import subprocess
+import tempfile
 
 
 def load_spec(recipe):
     if not (recipe / 'recipe.kdl').is_file():
         raise ValueError(f'{recipe} does not contain recipe.kdl')
     spec = json.loads((recipe / 'smoke.json').read_text())
-    if not isinstance(spec, dict) or set(spec) != {'package', 'argv', 'timeoutSeconds'}:
-        raise ValueError('smoke.json needs exactly package, argv, and timeoutSeconds')
+    required = {'package', 'argv', 'timeoutSeconds'}
+    if not isinstance(spec, dict) or required - spec.keys() or spec.keys() - (required | {'stdin'}):
+        raise ValueError('smoke.json needs package, argv, and timeoutSeconds; stdin is optional')
+    if 'stdin' in spec and (not isinstance(spec['stdin'], str) or len(spec['stdin'].encode('utf-8')) > 65536):
+        raise ValueError('stdin must be a UTF-8 string of at most 65536 bytes')
     package, argv, timeout = spec['package'], spec['argv'], spec['timeoutSeconds']
     if not isinstance(package, str) or not re.fullmatch(r'[a-z0-9][a-z0-9._+-]*', package):
         raise ValueError('package must be a package name')
@@ -55,7 +59,12 @@ def main():
         command += ['--deps', str(args.deps)]
     # Never write into a previous run's results if the launcher refuses the run.
     results_exist = args.results.exists() or args.results.is_symlink()
-    result = subprocess.run(command + ['--', *spec['argv']], check=False)
+    with tempfile.TemporaryDirectory(prefix='mere-smoke-input-') as scratch:
+        if 'stdin' in spec:
+            fixture = Path(scratch) / 'stdin'
+            fixture.write_bytes(spec['stdin'].encode('utf-8'))
+            command += ['--stdin-file', str(fixture)]
+        result = subprocess.run(command + ['--', *spec['argv']], check=False)
     inputs = args.results / 'inputs' / 'candidate'
     if not results_exist and inputs.is_dir():
         (inputs / 'smoke.json').write_text(json.dumps(spec, indent=2) + '\n')

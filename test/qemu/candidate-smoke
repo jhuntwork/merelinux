@@ -2,7 +2,7 @@
 # Boot a disposable guest and test one signed x86_64 candidate package.
 set -eu
 usage() {
-    printf 'Usage: %s ABSOLUTE_MERE NEW_ABSOLUTE_RESULTS REPO PUBLIC_KEY PACKAGE VERSION-RELEASE ARCHIVE_SHA256 [--deps REPO] [--command-timeout SECONDS] -- COMMAND [ARG ...]\n' "$0" >&2
+    printf 'Usage: %s ABSOLUTE_MERE NEW_ABSOLUTE_RESULTS REPO PUBLIC_KEY PACKAGE VERSION-RELEASE ARCHIVE_SHA256 [--deps REPO] [--command-timeout SECONDS] [--stdin-file FILE] -- COMMAND [ARG ...]\n' "$0" >&2
     exit 2
 }
 [ "$#" -ge 9 ] || usage
@@ -17,10 +17,12 @@ shift 7
 fail() { printf '%s\n' "$1" >&2; exit 2; }
 deps=
 command_timeout=
+stdin_file=
 while [ "$#" -gt 0 ]; do
     case $1 in
         --deps) [ "$#" -ge 2 ] && [ -n "$2" ] && [ -z "$deps" ] || usage; deps=$2; shift 2 ;;
         --command-timeout) [ "$#" -ge 2 ] && [ -n "$2" ] && [ -z "$command_timeout" ] || usage; command_timeout=$2; shift 2 ;;
+        --stdin-file) [ "$#" -ge 2 ] && [ -n "$2" ] && [ -z "$stdin_file" ] || usage; stdin_file=$2; shift 2 ;;
         --) break ;;
         *) usage ;;
     esac
@@ -112,6 +114,10 @@ PY
 printf 'profile {\n    %s\n}\n' "$(cat "$work/expected-package")" > "$work/profile.kdl"
 printf '%s\n' "$archive_name" > "$work/archive-name"
 printf '%s\n' "$command_timeout" > "$work/command-timeout"
+if [ -n "$stdin_file" ]; then
+    [ -f "$stdin_file" ] && [ "$(wc -c < "$stdin_file")" -le 65536 ] || fail 'Expected a regular stdin fixture of at most 65536 bytes'
+    cp "$stdin_file" "$work/stdin"
+fi
 if [ -n "$deps" ]; then
     for file in "$deps/repo.db" "$deps/repo.db.sig"; do
         [ -f "$file" ] && [ -r "$file" ] || fail "Missing readable dependency input: $file"

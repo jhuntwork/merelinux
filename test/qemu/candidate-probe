@@ -40,6 +40,9 @@ done < /candidate/argv
 [ "$#" -gt 0 ]
 seconds=$(cat /candidate/command-timeout)
 code=0
+if [ -f /candidate/stdin ]; then
+    exec < /candidate/stdin
+fi
 if [ -n "$seconds" ]; then
     timeout -k 5 "$seconds" /bin/mere shell -p candidate -- "$@" || code=$?
 else

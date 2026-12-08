@@ -196,7 +196,8 @@ A recipe may opt in by placing `smoke.json` beside `recipe.kdl`. For example:
 ```
 
 `package` names one built output. `argv` starts with an absolute executable
-path and is passed literally, without a shell. `timeoutSeconds` bounds the
+path and is passed literally, without a shell. Optional `stdin` supplies a
+UTF-8 fixture of at most 64 KiB to the command. `timeoutSeconds` bounds the
 command inside the guest (1–600 seconds); `QEMU_TIMEOUT` separately bounds the
 whole boot and test. A command must return nonzero on failure. The `htop` check
 exercises installed binary startup; Python's check imports native modules and
