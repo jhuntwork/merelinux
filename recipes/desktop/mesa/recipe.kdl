@@ -1,7 +1,7 @@
 recipe {
     name "mesa"
     version "26.0.3"
-    release 5
+    release 6
     description "OpenGL compatible 3D graphics library"
     url "https://mesa3d.org"
     archs "aarch64" "x86_64"
