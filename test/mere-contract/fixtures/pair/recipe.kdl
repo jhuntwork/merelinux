@@ -1,0 +1,24 @@
+recipe {
+    name "contract-pair"
+    version "1.0"
+    release 1
+    description "Two-package fixture for Mere contract tests"
+    url "https://merelinux.org"
+    licenses "MIT"
+    archs "x86_64"
+    depends "busybox"
+}
+install {
+    script r#"
+        mkdir -p "${DESTDIR}/usr/bin" "${DESTDIR}/usr/lib"
+        printf '#!/bin/sh\necho contract-pair\n' > "${DESTDIR}/usr/bin/contract-pair"
+        chmod 0755 "${DESTDIR}/usr/bin/contract-pair"
+        printf 'contract-pair library\n' > "${DESTDIR}/usr/lib/libcontract-pair.txt"
+    "#
+}
+package "contract-pair" {
+    files "usr/bin/"
+}
+package "libcontract-pair" {
+    files "usr/lib/"
+}

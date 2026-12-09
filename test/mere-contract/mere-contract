@@ -1,0 +1,180 @@
+#!/usr/bin/env python3
+"""Check the Mere behavior that Mere Linux tooling depends on.
+
+Tooling here and in the Swamp extensions makes assumptions about Mere: which
+commands and flags exist, what `dev import` stores, how identities are named,
+what a few commands print. Each check below states one assumption and, where
+there is one, the part of docs/design/specification-details.md in the Mere
+repository that backs it. A failure means the tool or the spec changed. Fix the
+consumer or file an issue; do not edit a check to match without reading the spec.
+
+  surface   Needs only the binary. Compares `mere describe` to the commands used.
+  build     Builds a two-package fixture in a throwaway root and imports it.
+            Needs network access to the public repository and runs a build, so
+            it belongs on a maintainer's runner, not in hosted CI.
+"""
+import argparse
+import hashlib
+import json
+import os
+from pathlib import Path
+import re
+import shutil
+import sqlite3
+import subprocess
+import sys
+import tempfile
+
+HERE = Path(__file__).resolve().parent
+FAILURES = []
+
+
+def check(ok, claim, detail=''):
+    print(('ok   ' if ok else 'FAIL ') + claim + ('' if ok or not detail else f' ({detail})'))
+    if not ok:
+        FAILURES.append(claim)
+
+
+def run(mere, args, env=None, timeout=900):
+    return subprocess.run([str(mere), '--no-color', *args], capture_output=True, text=True, env=env, timeout=timeout)
+
+
+# Commands and flags our tooling invokes: (command path, flags, positional args).
+USED = [
+    ('store init', [], []),
+    ('dev validate', [], ['recipe']),
+    ('dev build', ['no-cache'], ['recipe']),
+    ('dev import', ['key', 'force'], ['repo-dir', 'package-file']),
+    ('dev key generate', [], []),
+    ('dev key fingerprint', [], ['path']),
+    ('dev hash', [], []),
+    ('profile apply', ['profile'], ['file']),
+]
+GLOBAL_FLAGS = ['root', 'no-color']
+
+
+def walk(commands, prefix=''):
+    for command in commands:
+        name = prefix + command['name']
+        yield name, command
+        yield from walk(command.get('commands', command.get('subcommands', [])), name + ' ')
+
+
+def surface(mere):
+    """Spec: `mere describe` reports the command tree, flags and positional arguments."""
+    result = run(mere, ['describe'])
+    check(result.returncode == 0, 'mere describe succeeds')
+    description = json.loads(result.stdout)
+    check(description.get('schema_version') == 1, 'describe schema_version is 1', str(description.get('schema_version')))
+    flags = {flag['name'] for flag in description['global_flags']}
+    for flag in GLOBAL_FLAGS:
+        check(flag in flags, f'global flag --{flag} exists')
+    commands = dict(walk(description['commands']))
+    for name, wanted_flags, wanted_args in USED:
+        command = commands.get(name)
+        check(command is not None, f'command `mere {name}` exists')
+        if command is None:
+            continue
+        have_flags = {flag['name'] for flag in command.get('flags', [])}
+        have_args = [arg['name'] for arg in command.get('args', [])]
+        for flag in wanted_flags:
+            check(flag in have_flags, f'`mere {name}` has --{flag}')
+        for arg in wanted_args:
+            check(arg in have_args, f'`mere {name}` takes <{arg}>', str(have_args))
+
+
+def build(mere):
+    work = Path(tempfile.mkdtemp(prefix='mere-contract.'))
+    try:
+        root, home = work / 'root', work / 'home'
+        home.mkdir()
+        env = {key: value for key, value in os.environ.items() if key != 'MERE_ROOT'}
+        env['HOME'] = str(home)
+        recipe = work / 'recipe.kdl'
+        shutil.copy2(HERE / 'fixtures/pair/recipe.kdl', recipe)
+
+        # Spec section 22: a fresh root gets the authenticated official config and key.
+        result = run(mere, ['--root', str(root), 'store', 'init'], env)
+        check(result.returncode == 0, 'store init succeeds on a fresh root', result.stderr.strip()[:200])
+        check((root / 'mere/config.kdl').is_file(), 'store init installs config.kdl without a separate download')
+        check((root / 'mere/keys/mere.pub').is_file(), 'store init installs the official public key without a separate download')
+
+        # The default signing key lives under ~/.mere/keys (spec, key resolution).
+        result = run(mere, ['dev', 'key', 'generate'], env)
+        check(result.returncode == 0, 'dev key generate succeeds', result.stderr.strip()[:200])
+        key_pub, key_secret = home / '.mere/keys/mere.pub', home / '.mere/keys/mere.key'
+        check(key_pub.is_file() and key_secret.is_file(), 'dev key generate writes ~/.mere/keys/mere.{key,pub}')
+
+        # Output formats of two commands whose output we parse. Not specified; pinned here.
+        result = run(mere, ['dev', 'key', 'fingerprint', str(key_pub)], env)
+        check(re.fullmatch(r'\s*fingerprint:\s*[0-9a-f]{64}\s*', result.stdout) is not None,
+              'dev key fingerprint prints "fingerprint: <64 hex>"', repr(result.stdout[:100]))
+        sample = work / 'sample'
+        sample.write_text('hello\n')
+        result = run(mere, ['dev', 'hash', str(sample)], env)
+        check(re.fullmatch(r'\s*[0-9a-f]{64}  ' + re.escape(str(sample)) + r'\s*', result.stdout) is not None,
+              'dev hash prints "<64 hex>  <path>" (BLAKE3 of the file)', repr(result.stdout[:100]))
+
+        result = run(mere, ['--root', str(root), 'dev', 'validate', str(recipe)], env)
+        check(result.returncode == 0, 'dev validate accepts the fixture', (result.stderr or result.stdout).strip()[:200])
+
+        result = run(mere, ['--root', str(root), 'dev', 'build', '--no-cache', str(recipe)], env)
+        check(result.returncode == 0, 'dev build builds the fixture', (result.stderr or result.stdout).strip()[-300:])
+        if result.returncode:
+            return
+
+        # One directory per recipe tuple under dev/outputs, holding every package.
+        outputs = root / 'mere/dev/outputs'
+        tuples = sorted(path.name for path in outputs.iterdir() if path.is_dir())
+        check(len(tuples) == 1 and tuples[0].startswith('contract-pair-1.0-1-'),
+              'dev build exports one directory per recipe tuple', str(tuples))
+        archives = sorted(path.name for path in (outputs / tuples[0]).glob('*.pkg.tar.zst')) if tuples else []
+        check(len(archives) == 2, 'the output directory holds one archive per declared package', str(archives))
+
+        # Spec 1539: dev import with no archive arguments imports every build output.
+        result = run(mere, ['--root', str(root), 'dev', 'import', 'local'], env)
+        check(result.returncode == 0, 'dev import local (no archives) succeeds', (result.stderr or result.stdout).strip()[:200])
+        repo = root / 'mere/dev/repo/local'
+        check((repo / 'repo.db').is_file() and (repo / 'repo.db.sig').is_file(), 'the imported repository has repo.db and repo.db.sig')
+        pool = sorted(path.name for path in (repo / 'packages').glob('*.pkg.tar.zst'))
+        check(pool == archives, 'the repository pool holds every package that was built', str(pool))
+
+        # Spec 209, 1130: identity comes from metadata, and filenames are canonical, so
+        # construct a name from the tuple instead of parsing one.
+        database = sqlite3.connect(f'file:{repo / "repo.db"}?mode=ro', uri=True)
+        columns = {row[1] for row in database.execute('PRAGMA table_info(packages)')}
+        wanted = {'name', 'version', 'release', 'arch', 'archive_hash', 'content_hash'}
+        check(wanted <= columns, 'repo.db packages table has the identity columns', str(sorted(wanted - columns)))
+        if wanted <= columns:
+            rows = database.execute('SELECT name, version, release, arch, archive_hash, content_hash FROM packages ORDER BY name').fetchall()
+            check([row[0] for row in rows] == ['contract-pair', 'libcontract-pair'], 'repo.db lists every imported package', str([row[0] for row in rows]))
+            for name, version, release, arch, archive_hash, content_hash in rows:
+                canonical = f'{name}-{version}-{release}-{arch}-{archive_hash}.pkg.tar.zst'
+                check(canonical in pool, f'{name}: the canonical filename from the repo.db tuple exists', canonical)
+                digest = run(mere, ['dev', 'hash', str(repo / 'packages' / canonical)], env).stdout.split()[:1] if canonical in pool else []
+                check(digest == [archive_hash], f'{name}: archive_hash is the `mere dev hash` (BLAKE3) of the archive file, not its SHA-256')
+                sha256 = hashlib.sha256((repo / 'packages' / canonical).read_bytes()).hexdigest() if canonical in pool else ''
+                check(sha256 != archive_hash, f'{name}: the archive SHA-256 is a separate value from archive_hash')
+                check(re.fullmatch(r'[0-9a-f]{64}', content_hash or '') is not None, f'{name}: content_hash is 64 hex')
+        database.close()
+    finally:
+        subprocess.run(['chmod', '-R', 'u+w', str(work)], check=False)
+        shutil.rmtree(work, ignore_errors=True)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument('mere', type=Path, help='absolute path of the mere binary to check')
+    parser.add_argument('tiers', nargs='*', choices=['surface', 'build'], help='tiers to run (default: surface)')
+    args = parser.parse_args()
+    if not args.mere.is_absolute() or not args.mere.is_file():
+        parser.error('mere must be an absolute path to a file')
+    print(subprocess.run([str(args.mere), '--version'], capture_output=True, text=True).stdout.strip())
+    for tier in args.tiers or ['surface']:
+        {'surface': surface, 'build': build}[tier](args.mere)
+    print(f'\n{len(FAILURES)} failed' if FAILURES else '\nall checks passed')
+    return 1 if FAILURES else 0
+
+
+if __name__ == '__main__':
+    sys.exit(main())
