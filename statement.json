@@ -1,0 +1,30 @@
+{
+  "_type": "https://in-toto.io/Statement/v1",
+  "predicateType": "https://merelinux.org/attestation/recipe-lifecycle/v1",
+  "subject": [
+    {
+      "name": "mere-0.27.0-1-x86_64-70f88981347ea3307ca934a07cc8cbb319f61f7517b9df25c23e5590aa2a2e08.pkg.tar.zst",
+      "digest": {
+        "sha256": "6d20a73cb4c27c3aeb08ea40d87f2397cef1a94dc6f17250bf82ec3ef9fcdb42"
+      }
+    }
+  ],
+  "predicate": {
+    "repository": "jhuntwork/merelinux",
+    "tree": "224a3fc449fcc08c508af6d92ce8811138fb06bc",
+    "recipe": "core/mere",
+    "arch": "x86_64",
+    "workflow": {
+      "name": "@jeremy/mere-dev/recipe-candidate-validation",
+      "sha256": "25b33b108aafdd3eb2e1e4ab64962ded68d0a8ba45ce327574cd81007d0c4528",
+      "runId": "58217825-e09a-495a-8ff0-baafb29b1caf"
+    },
+    "validation": "passed",
+    "build": "passed",
+    "checks": {},
+    "smoke": {
+      "status": "not-required"
+    },
+    "mereSha256": "808149a2e08a2dace080c76cd2e0fa9b50c5a94ff1ec313c1a84fd20560c4578"
+  }
+}
