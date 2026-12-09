@@ -1,7 +1,7 @@
 recipe {
     name "rust"
     version "1.95.0"
-    release 1
+    release 2
     description "The Rust programming language"
     url "https://www.rust-lang.org"
     archs "aarch64" "x86_64"
