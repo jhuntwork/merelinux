@@ -13,12 +13,13 @@ fi
 cd /
 cp /candidate/candidate.pub /mere/keys/candidate.pub
 cp /candidate/config.kdl /mere/config.kdl
-archive=$(cat /candidate/archive-name)
 # A cache hit from bootstrapping is not evidence of candidate installation.
-if [ -e "/mere/cache/packages/$archive" ]; then
-    printf 'Candidate archive was already in the boot guest cache\n' >&2
-    exit 1
-fi
+while read -r archive; do
+    if [ -e "/mere/cache/packages/$archive" ]; then
+        printf 'Candidate archive was already in the boot guest cache: %s\n' "$archive" >&2
+        exit 1
+    fi
+done < /candidate/archive-names
 /bin/mere --no-color profile apply /candidate/profile.kdl -p candidate
 profile=/mere/profiles/candidate/root/profile.kdl
 printf 'CANDIDATE_PROFILE_BEGIN\n'
@@ -29,6 +30,22 @@ grep -F "    $expected requested=" "$profile" >/dev/null || {
     printf 'Resolved profile does not contain the expected candidate: %s\n' "$expected" >&2
     exit 1
 }
+# Repository priority only breaks ties, so a package of this build could still
+# resolve to a public one with another version or release. Any package of this
+# build that the resolution used must be the candidate's, by content hash.
+while read -r name hash; do
+    used=
+    while read -r keyword quoted rest; do
+        [ "$keyword" = package ] && [ "$quoted" = "\"$name\"" ] || continue
+        case $rest in
+            *content-hash=\"*) used=${rest#*content-hash=\"}; used=${used%%\"*} ;;
+        esac
+    done < "$profile"
+    if [ -n "$used" ] && [ "$used" != "$hash" ]; then
+        printf 'Resolved profile uses a different %s than this build: %s\n' "$name" "$used" >&2
+        exit 1
+    fi
+done < /candidate/candidate-set
 ( cd /mere/cache && sha256sum -c /candidate/archive.sha256 ) || {
     printf 'Install did not consume the exact candidate archive\n' >&2
     exit 1

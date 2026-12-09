@@ -21,6 +21,13 @@ recorded build output archive names and SHA-256 digests. The predicate contains:
 | `smoke` | `status: not-required` if permitted by policy; otherwise `status: passed`, `runner: recipe-smoke`, `archive` and `archiveSha256` matching a build subject, and `runnerSha256` and `dependencyManifestSha256` |
 | `mereSha256` | SHA-256 of the Mere binary used for validation |
 
+The smoke record names the smoked archive only. A recipe that builds several
+packages is smoked with all of them in the candidate repository, each pinned by
+the SHA-256 of its build subject, and the guest requires that any package of the
+build that the resolution used is the candidate's. Repository priority only
+breaks ties between repositories, so this check, not priority, is what keeps a
+published package from standing in for one of the build's packages.
+
 The workflow digest identifies the approved pre-delivery execution definition,
 including nested workflow definitions and pinned extension versions. Define the
 exact fingerprint inputs in the protected policy alongside the digest, so a

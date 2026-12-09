@@ -238,12 +238,22 @@ sh test/qemu/candidate-smoke \
 Both forms accept the signed local development repository from `mere dev import`
 (`repo.db`, `repo.db.sig`, and `packages/`), its public key, the candidate's exact
 `version-release`, and the lowercase SHA-256 of its x86_64 archive. No private
-key is needed. The launcher copies and hashes the exact archive; Mere verifies
-repository signatures and realizes a fresh profile pinned to the candidate's
-store content hash. Before running the command, the guest checks the resolved
-profile and the installed archive digest. A published package with the same
-name and version cannot substitute for the candidate. An archive already in
-the boot guest's cache is not accepted as evidence of a candidate install.
+key is needed. `mere dev import` stores every package a recipe built, so a
+recipe whose packages depend on each other, such as `dbus` and `libdbus`, needs
+the others too. Pass each with `--companion PACKAGE:ARCHIVE_SHA256`.
+
+The launcher reads package identity from the signed `repo.db` and builds archive
+names from it; it does not parse file names. The repository must hold exactly
+the declared packages: an undeclared package, a missing one, or a different
+`version-release` stops the run. The launcher hashes every archive and copies
+them all. Mere verifies repository signatures and realizes a fresh profile
+pinned to the smoked package's store content hash. Repository priority only
+breaks ties, so a package of the same build could otherwise resolve to a public
+one with a different version. Before running the command, the guest checks that
+every package of this build that the resolution used has the candidate's
+content hash, and that the smoked archive was installed from the staged copy. An
+archive already in the boot guest's cache is not accepted as evidence of a
+candidate install.
 
 The x86_64 runner uses the disk-backed boot tools, Python 3, `readelf`, a static
 Mere binary (tested with 0.25.0), and, when not root, `unshare` with unprivileged

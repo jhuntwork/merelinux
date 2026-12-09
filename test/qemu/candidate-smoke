@@ -2,7 +2,7 @@
 # Boot a disposable guest and test one signed x86_64 candidate package.
 set -eu
 usage() {
-    printf 'Usage: %s ABSOLUTE_MERE NEW_ABSOLUTE_RESULTS REPO PUBLIC_KEY PACKAGE VERSION-RELEASE ARCHIVE_SHA256 [--deps REPO] [--command-timeout SECONDS] [--stdin-file FILE] -- COMMAND [ARG ...]\n' "$0" >&2
+    printf 'Usage: %s ABSOLUTE_MERE NEW_ABSOLUTE_RESULTS REPO PUBLIC_KEY PACKAGE VERSION-RELEASE ARCHIVE_SHA256 [--deps REPO] [--companion PACKAGE:ARCHIVE_SHA256]... [--command-timeout SECONDS] [--stdin-file FILE] -- COMMAND [ARG ...]\n' "$0" >&2
     exit 2
 }
 [ "$#" -ge 9 ] || usage
@@ -16,11 +16,18 @@ expected_hash=$7
 shift 7
 fail() { printf '%s\n' "$1" >&2; exit 2; }
 deps=
+companions=
 command_timeout=
 stdin_file=
 while [ "$#" -gt 0 ]; do
     case $1 in
         --deps) [ "$#" -ge 2 ] && [ -n "$2" ] && [ -z "$deps" ] || usage; deps=$2; shift 2 ;;
+        --companion)
+            [ "$#" -ge 2 ] && [ -n "$2" ] || usage
+            printf '%s\n' "$2" | grep -Eq '^[a-z0-9][a-z0-9._+-]*:[0-9a-f]{64}$' || fail 'Expected --companion PACKAGE:ARCHIVE_SHA256'
+            companions="$companions$2
+"
+            shift 2 ;;
         --command-timeout) [ "$#" -ge 2 ] && [ -n "$2" ] && [ -z "$command_timeout" ] || usage; command_timeout=$2; shift 2 ;;
         --stdin-file) [ "$#" -ge 2 ] && [ -n "$2" ] && [ -z "$stdin_file" ] || usage; stdin_file=$2; shift 2 ;;
         --) break ;;
@@ -53,18 +60,6 @@ newline='
 for arg do
     case $arg in *"$newline"*) fail 'Guest arguments must not contain newlines' ;; esac
 done
-archive=
-for file in "$repo"/packages/"$package-$version_release-x86_64-"*.pkg.tar.zst; do
-    [ -f "$file" ] || continue
-    [ -z "$archive" ] || fail 'More than one candidate archive matches the requested identity'
-    archive=$file
-done
-[ -n "$archive" ] || fail 'No candidate archive matches the requested identity'
-archive_name=${archive##*/}
-archive_id=${archive_name#"$package-$version_release-x86_64-"}
-archive_id=${archive_id%.pkg.tar.zst}
-case $archive_id in *[!0-9a-f]*) fail 'Invalid archive ID' ;; esac
-[ "${#archive_id}" -eq 64 ] || fail 'Invalid archive ID'
 for file in "$repo/repo.db" "$repo/repo.db.sig" "$key"; do
     [ -f "$file" ] && [ -r "$file" ] || fail "Missing readable input: $file"
 done
@@ -76,41 +71,82 @@ readelf -l "$mere" > "$work/mere.elf"
 if grep -q INTERP "$work/mere.elf"; then
     fail 'Candidate smoke test requires a static Mere binary'
 fi
-# The candidate repository carries only the selected archive. The optional
-# dependency mirror is isolated from it; the guest checks the installed archive
-# and profile before running the smoke command.
+# The candidate repository carries exactly the packages this build produced:
+# the smoked package and its companions, each pinned by the caller's SHA-256.
+# Identity comes from the repository metadata; file names are built from it and
+# never parsed. A package in the metadata that the caller did not declare, or a
+# declared package that is missing, stops the run. The optional dependency
+# mirror is isolated from this repository; the guest checks the installed
+# archives and the resolved profile before running the smoke command.
+printf '%s:%s\n' "$package" "$expected_hash" > "$work/declared"
+printf '%s' "$companions" >> "$work/declared"
+python3 - "$repo" "$version_release" "$work/declared" <<'PY' > "$work/candidates"
+from pathlib import Path
+import hashlib
+import re
+import sqlite3
+import sys
+
+repo, version_release, declared_path = Path(sys.argv[1]), sys.argv[2], sys.argv[3]
+version, release = version_release.rsplit('-', 1)
+declared = {}
+for line in Path(declared_path).read_text().splitlines():
+    name, digest = line.split(':')
+    if name in declared:
+        raise SystemExit(f'Package declared twice: {name}')
+    declared[name] = digest
+with sqlite3.connect((repo / 'repo.db').resolve().as_uri() + '?mode=ro&immutable=1', uri=True) as db:
+    db.execute('PRAGMA trusted_schema=OFF')
+    rows = db.execute(
+        'SELECT name, version, release, archive_hash, content_hash FROM packages WHERE arch=?',
+        ('x86_64',),
+    ).fetchall()
+found = {row[0] for row in rows}
+if len(found) != len(rows):
+    raise SystemExit('Signed repository metadata lists a package more than once')
+if found - declared.keys():
+    raise SystemExit('Candidate repository has undeclared packages: ' + ', '.join(sorted(found - declared.keys())))
+if declared.keys() - found:
+    raise SystemExit('Candidate repository lacks declared packages: ' + ', '.join(sorted(declared.keys() - found)))
+for name, row_version, row_release, archive_hash, content_hash in sorted(rows):
+    if (row_version, str(row_release)) != (version, str(int(release))):
+        raise SystemExit(f'{name} is {row_version}-{row_release}, expected {version_release}')
+    if not re.fullmatch(r'[0-9a-f]{64}', archive_hash or '') or not re.fullmatch(r'[0-9a-f]{64}', content_hash or ''):
+        raise SystemExit(f'Signed repository metadata has an invalid hash for {name}')
+    file_name = f'{name}-{row_version}-{row_release}-x86_64-{archive_hash}.pkg.tar.zst'
+    archive = repo / 'packages' / file_name
+    if not archive.is_file():
+        raise SystemExit(f'Missing candidate archive: {file_name}')
+    if hashlib.sha256(archive.read_bytes()).hexdigest() != declared[name]:
+        raise SystemExit(f'Candidate archive SHA-256 mismatch: {name}')
+    print(name, file_name, content_hash)
+PY
 mkdir -p "$work/repo/packages"
-cp "$archive" "$work/repo/packages/"
+: > "$work/archive-names"
+: > "$work/candidate-set"
+while read -r name file_name content_hash; do
+    cp "$repo/packages/$file_name" "$work/repo/packages/"
+    printf '%s\n' "$file_name" >> "$work/archive-names"
+    printf '%s %s\n' "$name" "$content_hash" >> "$work/candidate-set"
+    if [ "$name" = "$package" ]; then
+        archive_name=$file_name
+        package_content_hash=$content_hash
+    fi
+done < "$work/candidates"
+[ -n "${archive_name:-}" ] || fail 'No candidate archive matches the requested identity'
 cp "$repo/repo.db" "$repo/repo.db.sig" "$work/repo/"
 cp "$key" "$work/candidate.pub"
 # The current Mere Ed25519 public-key file is a 16-byte header plus a 32-byte
 # public key. `dev key fingerprint` also accepts secret-key files; reject
 # those before copying anything into the guest or the retained results.
 [ "$(wc -c < "$work/candidate.pub")" -eq 48 ] || fail 'Expected a Mere Ed25519 public-key file'
-( cd "$work/repo" && sha256sum repo.db repo.db.sig "packages/$archive_name" ) > "$work/repo.sha256"
+( cd "$work/repo" && sha256sum repo.db repo.db.sig packages/*.pkg.tar.zst ) > "$work/repo.sha256"
 printf '%s  packages/%s\n' "$expected_hash" "$archive_name" > "$work/archive.sha256"
 ( cd "$work/repo" && sha256sum -c "$work/archive.sha256" ) || fail 'Candidate archive SHA-256 mismatch'
-# The archive ID and the store content hash are distinct. Read the latter from
-# the staged metadata; Mere verifies that metadata's signature in the guest.
-python3 - "$work/repo/repo.db" "$package" "$version_release" "$archive_id" <<'PY' > "$work/expected-package"
-from pathlib import Path
-import re
-import sqlite3
-import sys
-
-path, name, version_release, archive = sys.argv[1:]
-version, release = version_release.rsplit('-', 1)
-with sqlite3.connect(Path(path).resolve().as_uri() + '?mode=ro&immutable=1', uri=True) as db:
-    db.execute('PRAGMA trusted_schema=OFF')
-    rows = db.execute(
-        'SELECT content_hash FROM packages WHERE name=? AND version=? '
-        'AND release=? AND arch=? AND archive_hash=?',
-        (name, version, int(release), 'x86_64', archive),
-    ).fetchall()
-if len(rows) != 1 or not isinstance(rows[0][0], str) or not re.fullmatch(r'[0-9a-f]{64}', rows[0][0]):
-    raise SystemExit('Signed repository metadata does not identify exactly one candidate store object')
-print(f'package "{name}" version="{version}" release={int(release)} content-hash="{rows[0][0]}"')
-PY
+# The archive hash and the store content hash are distinct. The content hash
+# comes from the staged metadata; Mere verifies its signature in the guest.
+printf 'package "%s" version="%s" release=%s content-hash="%s"\n' \
+    "$package" "${version_release%-*}" "${version_release##*-}" "$package_content_hash" > "$work/expected-package"
 printf 'profile {\n    %s\n}\n' "$(cat "$work/expected-package")" > "$work/profile.kdl"
 printf '%s\n' "$archive_name" > "$work/archive-name"
 printf '%s\n' "$command_timeout" > "$work/command-timeout"
@@ -127,7 +163,7 @@ if [ -n "$deps" ]; then
     copied=0
     for file in "$deps"/packages/*.pkg.tar.zst; do
         [ -f "$file" ] || continue
-        [ "${file##*/}" != "$archive_name" ] || continue
+        grep -Fxq "${file##*/}" "$work/archive-names" && continue
         cp "$file" "$work/deps/packages/"
         copied=1
     done

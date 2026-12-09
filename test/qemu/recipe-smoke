@@ -41,6 +41,8 @@ def main():
     run.add_argument('version_release')
     run.add_argument('archive_sha256')
     run.add_argument('--deps', type=Path, help='offline mirror of a signed public repository snapshot')
+    run.add_argument('--companion', action='append', default=[], metavar='PACKAGE:ARCHIVE_SHA256',
+                     help='another package built by the same recipe that the candidate repository carries')
     args = parser.parse_args()
     try:
         spec = load_spec(args.recipe)
@@ -57,6 +59,10 @@ def main():
     ]
     if args.deps is not None:
         command += ['--deps', str(args.deps)]
+    for companion in args.companion:
+        if not re.fullmatch(r'[a-z0-9][a-z0-9._+-]*:[0-9a-f]{64}', companion):
+            parser.error('--companion must be PACKAGE:ARCHIVE_SHA256')
+        command += ['--companion', companion]
     # Never write into a previous run's results if the launcher refuses the run.
     results_exist = args.results.exists() or args.results.is_symlink()
     with tempfile.TemporaryDirectory(prefix='mere-smoke-input-') as scratch:
