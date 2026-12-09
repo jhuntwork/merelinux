@@ -1,0 +1,47 @@
+{
+  "_type": "https://in-toto.io/Statement/v1",
+  "predicateType": "https://merelinux.org/attestation/recipe-lifecycle/v1",
+  "subject": [
+    {
+      "name": "dbus-1.16.6-1-x86_64-74c11e4ca92795f5bfbe312b788851dc2dab5f82ce0e4c135b0d5b8e3045338a.pkg.tar.zst",
+      "digest": {
+        "sha256": "d52853aa0eed8dca575c19dad39e29c9f2aaa42a00e03d250d9650e25f50a3a2"
+      }
+    },
+    {
+      "name": "libdbus-1.16.6-1-x86_64-6f68233307ff05fbcf999affb5cfe0bc82c74857366ab7cb7373d5c0b31fdafb.pkg.tar.zst",
+      "digest": {
+        "sha256": "0206e03777db42c955f15fd4cff4b88ac56a032eb8c6a2aa40edcf0baa5ea814"
+      }
+    },
+    {
+      "name": "libdbus-dev-1.16.6-1-x86_64-6b02f83a204901e61ee66afcb48ee22f6c59a2bfbc742f9bfaa327a32e44a1e5.pkg.tar.zst",
+      "digest": {
+        "sha256": "307d9cbac6ab5965b5c6f1e7c5d402883ff582b1967d5bf78ced06b53406824c"
+      }
+    }
+  ],
+  "predicate": {
+    "repository": "jhuntwork/merelinux",
+    "tree": "7e56391a4d8809c15f1b8befdca097bf553ce7b0",
+    "recipe": "extra/dbus",
+    "arch": "x86_64",
+    "workflow": {
+      "name": "@jeremy/mere-dev/recipe-candidate-validation",
+      "sha256": "b6379de1dae32bd61e98fa4f415d0c7fabc01edd06decab56d45fe54256902aa",
+      "runId": "21264332-6b85-4916-a4a5-5c8a37d14eba"
+    },
+    "validation": "passed",
+    "build": "passed",
+    "checks": {},
+    "smoke": {
+      "status": "passed",
+      "runner": "recipe-smoke",
+      "archive": "dbus-1.16.6-1-x86_64-74c11e4ca92795f5bfbe312b788851dc2dab5f82ce0e4c135b0d5b8e3045338a.pkg.tar.zst",
+      "archiveSha256": "d52853aa0eed8dca575c19dad39e29c9f2aaa42a00e03d250d9650e25f50a3a2",
+      "runnerSha256": "6ac084b80c766bc8191e7fcce4f42d3d595de9b9b8df5679293419cf8899ce64",
+      "dependencyManifestSha256": "d09ea6b162354f39880dd43bcecf07f5e7f5a9ae52e13d7ce81adbcb4686a8e6"
+    },
+    "mereSha256": "9a45fece3a87a94407da7971372291d3f44ab954cb7fa3e0b753185cd99078d8"
+  }
+}
