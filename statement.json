@@ -1,0 +1,36 @@
+{
+  "_type": "https://in-toto.io/Statement/v1",
+  "predicateType": "https://merelinux.org/attestation/recipe-lifecycle/v1",
+  "subject": [
+    {
+      "name": "mesa-26.0.3-6-x86_64-9f2b857c4efe1d1fd54b20a9b4cee98a862c561b75ded9417d2296fbae8449b6.pkg.tar.zst",
+      "digest": {
+        "sha256": "22b7868c51fa300c925619aae8e2afa77a67daba090f2f2b37ad734ee1fa96ad"
+      }
+    },
+    {
+      "name": "mesa-dev-26.0.3-6-x86_64-503de2574420598954ea3d7a29b9dc6d4ba5eedd9ddd4a172da00a20e573d484.pkg.tar.zst",
+      "digest": {
+        "sha256": "b53312063610a4d1aca655b1df625d18854ef4e36072e4ba0d633b530da0a1db"
+      }
+    }
+  ],
+  "predicate": {
+    "repository": "jhuntwork/merelinux",
+    "tree": "fb97745bedabb322e56a839422f6769b4d43d305",
+    "recipe": "desktop/mesa",
+    "arch": "x86_64",
+    "workflow": {
+      "name": "@jeremy/mere-dev/recipe-candidate-validation",
+      "sha256": "25b33b108aafdd3eb2e1e4ab64962ded68d0a8ba45ce327574cd81007d0c4528",
+      "runId": "62bb11a6-bb22-4dd1-b392-444c531d649c"
+    },
+    "validation": "passed",
+    "build": "passed",
+    "checks": {},
+    "smoke": {
+      "status": "not-required"
+    },
+    "mereSha256": "808149a2e08a2dace080c76cd2e0fa9b50c5a94ff1ec313c1a84fd20560c4578"
+  }
+}
