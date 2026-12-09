@@ -1,0 +1,5 @@
+{
+  "package": "dbus",
+  "argv": ["/usr/bin/dbus-daemon", "--version"],
+  "timeoutSeconds": 10
+}
