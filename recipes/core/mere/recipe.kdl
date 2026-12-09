@@ -1,0 +1,36 @@
+recipe {
+    name "mere"
+    version "0.27.0"
+    release 1
+    description "The Mere package manager"
+    url "https://github.com/jhuntwork/mere"
+    licenses "MIT"
+    archs "aarch64" "x86_64"
+    depends "busybox"
+}
+
+// The release publishes one static binary per architecture. A source node
+// cannot be limited to an architecture, so both are fetched for every build
+// and the install phase picks the one for ${recipe.arch}.
+source "https://github.com/jhuntwork/mere/releases/download/v${recipe.version}/mere-${recipe.version}-linux-x86_64" {
+    blake3 "4ab6ecc345c0bd27849a941d9232f13e436322061c6bba2c5a088d49c0b18c06"
+}
+
+source "https://github.com/jhuntwork/mere/releases/download/v${recipe.version}/mere-${recipe.version}-linux-aarch64" {
+    blake3 "905797b1febb5ea337e0e6ba533ef4f6d892697de1b72f5a6de76aa365cc7ca9"
+}
+
+install {
+    script r#"
+        install -d "${DESTDIR}/usr/bin"
+        install -m 0755 "${MERE_SOURCES_DIR}/mere-${recipe.version}-linux-${recipe.arch}" \
+            "${DESTDIR}/usr/bin/mere"
+    "#
+}
+
+// The release binary is already stripped. Leave it untouched so the installed
+// file is byte-identical to the one in the release's SHA256SUMS.
+package "mere" {
+    strip false
+    files "usr/bin/mere"
+}
