@@ -1,7 +1,7 @@
 recipe {
     name "pcre2"
-    version "10.47"
-    release 2
+    version "10.49"
+    release 1
     description "Perl Compatible Regular Expressions"
     url "https://github.com/PCRE2Project/pcre2"
     archs "aarch64" "x86_64"
@@ -13,7 +13,7 @@ recipe {
 }
 
 source "https://github.com/PCRE2Project/pcre2/releases/download/pcre2-${recipe.version}/pcre2-${recipe.version}.tar.bz2" {
-    blake3 "abcd7327919f41f77b99c3782ab64bd67d4089246846b6149dd719c27ecf8f17"
+    blake3 "a1b29c27e5d4389e62a37f43df8fe8bcdcfb5dcd293f517ee6749f7d07bad802"
 }
 
 build {

@@ -1,0 +1,11 @@
+{
+  "package": "pcre2",
+  "argv": [
+    "/usr/bin/pcre2grep",
+    "-u",
+    "-n",
+    "^(?<word>\\p{Lu}\\p{Ll}+) (?<year>\\d{4})-(?<month>\\d{2})$"
+  ],
+  "timeoutSeconds": 10,
+  "stdin": "Mere 2026-12\n"
+}
