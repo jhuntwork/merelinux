@@ -1,0 +1,42 @@
+{
+  "_type": "https://in-toto.io/Statement/v1",
+  "predicateType": "https://merelinux.org/attestation/recipe-lifecycle/v1",
+  "subject": [
+    {
+      "name": "dbus-1.16.6-1-x86_64-7483b8481290d3ebdb8a885d8f41bc5867a35d198a8ec4dfb909e36067e1fa45.pkg.tar.zst",
+      "digest": {
+        "sha256": "c8367c0b64824f8f75779d3d37428ec7b93a33e8cd61d878796fdfee4d5aaedc"
+      }
+    },
+    {
+      "name": "libdbus-1.16.6-1-x86_64-18e4537f55ed0cec37660d0738723126e4fa7baf3ab70d92220d42637b6eb5db.pkg.tar.zst",
+      "digest": {
+        "sha256": "eae3203df344e773f7afb6157e27068210f77ab658761ab53bc016b418b1eecc"
+      }
+    },
+    {
+      "name": "libdbus-dev-1.16.6-1-x86_64-bc37138956c96d062de67044fd3e3cd86faf4f214a853ae6f24a2373b89fab2c.pkg.tar.zst",
+      "digest": {
+        "sha256": "fb235cd5d68ff45d5132d99f28542c02da6ae52b30abb953a66e9c24a40297c7"
+      }
+    }
+  ],
+  "predicate": {
+    "repository": "jhuntwork/merelinux",
+    "tree": "c84e8469b6c0234ac6e4745cba69aa8124e77751",
+    "recipe": "extra/dbus",
+    "arch": "x86_64",
+    "workflow": {
+      "name": "@jeremy/mere-dev/recipe-candidate-validation",
+      "sha256": "25b33b108aafdd3eb2e1e4ab64962ded68d0a8ba45ce327574cd81007d0c4528",
+      "runId": "b7e2e091-1da0-4c79-bfc7-959273270a4b"
+    },
+    "validation": "passed",
+    "build": "passed",
+    "checks": {},
+    "smoke": {
+      "status": "not-required"
+    },
+    "mereSha256": "9a45fece3a87a94407da7971372291d3f44ab954cb7fa3e0b753185cd99078d8"
+  }
+}
