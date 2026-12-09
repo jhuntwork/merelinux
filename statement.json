@@ -1,0 +1,41 @@
+{
+  "_type": "https://in-toto.io/Statement/v1",
+  "predicateType": "https://merelinux.org/attestation/recipe-lifecycle/v1",
+  "subject": [
+    {
+      "name": "pcre2-10.49-1-x86_64-aff91aac99cb5f96dfbe68400ad360af040461526531a1de331b9626be29226a.pkg.tar.zst",
+      "digest": {
+        "sha256": "4ecfbed894053ad05ef279275079f214c16da3c6ba38c985e394b9633ef95978"
+      }
+    },
+    {
+      "name": "pcre2-dev-10.49-1-x86_64-5f37319e8884084292171455be01705167c1d3eeb9acfd943c306e06fafb3a77.pkg.tar.zst",
+      "digest": {
+        "sha256": "5d7643cd00a54e90478c499639d3ebb389a6b22e5a4ac0e737403f967d083922"
+      }
+    }
+  ],
+  "predicate": {
+    "repository": "jhuntwork/merelinux",
+    "tree": "bc826e6c154dbabc8ee44740dd8a39c3e97893e3",
+    "recipe": "extra/pcre2",
+    "arch": "x86_64",
+    "workflow": {
+      "name": "@jeremy/mere-dev/recipe-candidate-validation",
+      "sha256": "b6379de1dae32bd61e98fa4f415d0c7fabc01edd06decab56d45fe54256902aa",
+      "runId": "a6bed540-7f68-43ec-8888-42ee5b171329"
+    },
+    "validation": "passed",
+    "build": "passed",
+    "checks": {},
+    "smoke": {
+      "status": "passed",
+      "runner": "recipe-smoke",
+      "archive": "pcre2-10.49-1-x86_64-aff91aac99cb5f96dfbe68400ad360af040461526531a1de331b9626be29226a.pkg.tar.zst",
+      "archiveSha256": "4ecfbed894053ad05ef279275079f214c16da3c6ba38c985e394b9633ef95978",
+      "runnerSha256": "6ac084b80c766bc8191e7fcce4f42d3d595de9b9b8df5679293419cf8899ce64",
+      "dependencyManifestSha256": "6ff47040f8528cc222c153311188c0b98a8e539d3510ae5b60ba86bea660b042"
+    },
+    "mereSha256": "9a45fece3a87a94407da7971372291d3f44ab954cb7fa3e0b753185cd99078d8"
+  }
+}
