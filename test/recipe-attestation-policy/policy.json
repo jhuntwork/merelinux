@@ -2,5 +2,5 @@
   "repository": "jhuntwork/merelinux",
   "architecture": "x86_64",
   "workflow": "@jeremy/mere-dev/recipe-candidate-validation",
-  "workflowSha256": "f9eefa57e8d5da2db049ed3d64da4ea204654ad8bd46db0b4511a026682abd4b"
+  "workflowSha256": "25b33b108aafdd3eb2e1e4ab64962ded68d0a8ba45ce327574cd81007d0c4528"
 }
