@@ -20,7 +20,7 @@ jobs:
   detect:
     runs-on: ubuntu-24.04-arm
     container:
-      image: mere/ci:v0.27.0@sha256:25f407a72c57c94e4dc8a5c813d2c08e5bc11d422441a4b4f6c7237d3919f068
+      image: mere/ci:v0.28.0@sha256:59e53c86b1134d5f56ceadc7e5005b6f3b0f65d98d3aea545b86ad38f0daf264
     env:
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       MANUAL_RECIPES: ${{ inputs.recipes }}
@@ -120,7 +120,7 @@ jobs:
     if: needs.detect.outputs.has_recipes == 'true'
     runs-on: ${{ matrix.runner }}
     container:
-      image: mere/ci:v0.27.0@sha256:25f407a72c57c94e4dc8a5c813d2c08e5bc11d422441a4b4f6c7237d3919f068
+      image: mere/ci:v0.28.0@sha256:59e53c86b1134d5f56ceadc7e5005b6f3b0f65d98d3aea545b86ad38f0daf264
       options: --privileged --cpus=4 --memory=12g
     strategy:
       matrix: ${{ fromJSON(needs.detect.outputs.matrix) }}

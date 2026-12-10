@@ -256,7 +256,7 @@ archive already in the boot guest's cache is not accepted as evidence of a
 candidate install.
 
 The x86_64 runner uses the disk-backed boot tools, Python 3, `readelf`, a static
-Mere binary (tested with 0.25.0), and, when not root, `unshare` with unprivileged
+Mere binary (tested with 0.28.0), and, when not root, `unshare` with unprivileged
 user namespaces. Host preparation may use the network; the guest has no
 network device. No host mounts, KVM, or loop devices are required. Increase
 `QEMU_DISK_SIZE` for larger candidates or dependency mirrors.
