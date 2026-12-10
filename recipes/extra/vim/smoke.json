@@ -1,0 +1,9 @@
+{
+  "package": "vim",
+  "argv": [
+    "/bin/sh",
+    "-ec",
+    "d=$(mktemp -d); cd \"$d\"; v=/usr/bin/vim; printf 'text\\n' > plain.txt; printf 'text\\n/* vim: set printheader=%%{1+1}: */\\n' > evil.txt; printf 'text\\n/* vim: set shiftwidth=3: */\\n' > good.txt; for f in plain evil good; do $v -u NONE -N -es -c 'set modeline modelines=5' -c \"edit $f.txt\" -c \"call writefile([&printheader, &shiftwidth], '$f.out')\" -c 'qa!' >/dev/null 2>&1 || true; done; test \"$(sed -n 1p evil.out)\" = \"$(sed -n 1p plain.out)\"; test \"$(sed -n 2p good.out)\" = 3"
+  ],
+  "timeoutSeconds": 30
+}
