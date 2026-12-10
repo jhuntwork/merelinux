@@ -1,0 +1,9 @@
+{
+  "package": "git",
+  "argv": [
+    "/bin/sh",
+    "-ec",
+    "d=$(mktemp -d); /usr/bin/git init -q \"$d\"; cd \"$d\"; /usr/bin/git -c gc.auto=0 -c maintenance.auto=false -c user.name=smoke -c user.email=smoke@example.invalid commit -q --allow-empty -m smoke; /usr/bin/git log --format=%s"
+  ],
+  "timeoutSeconds": 30
+}

@@ -1,7 +1,7 @@
 recipe {
     name "git"
-    version "2.53.0"
-    release 3
+    version "2.53.1"
+    release 1
     description "A distributed version control system"
     url "http://git-scm.com/"
     licenses "GPL2"
@@ -20,7 +20,7 @@ recipe {
 }
 
 source "https://www.kernel.org/pub/software/scm/git/git-${recipe.version}.tar.xz" {
-    blake3 "1dc4d1b87ede4887fad78b6e6fc9f49656a5e487d64541a163d7565c41d647d9"
+    blake3 "ea11d5ed25c5990c082e00fbbffbd45fc8002b0dbd2818569c75dbbf8577a527"
 }
 
 build {
