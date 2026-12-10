@@ -1,6 +1,6 @@
 recipe {
     name "rsync"
-    version "3.4.1"
+    version "3.4.4"
     release 1
     description "A fast incremental file transfer utility"
     archs "aarch64" "x86_64"
@@ -15,7 +15,7 @@ recipe {
 }
 
 source "https://download.samba.org/pub/rsync/src/rsync-${recipe.version}.tar.gz" {
-    blake3 "e1cfdd51a1a89a49e73f8fa730a4321392fe4a29533c0979c2c09c7ce3808b6f"
+    blake3 "898696b6bacf0d4d26b9461c229f2bd2c2ea14e12fa26843091aaad3dea35a47"
 }
 
 build {
