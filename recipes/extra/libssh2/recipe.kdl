@@ -1,7 +1,7 @@
 recipe {
     name "libssh2"
     version "1.11.1"
-    release 1
+    release 2
     description "A library implementing the SSH2 protocol"
     url "https://libssh2.org"
     licenses "BSD"
@@ -13,11 +13,39 @@ recipe {
             "mimalloc-dev" \
             "musl-dev" \
             "openssl-dev" \
+            "patch" \
             "zlib-ng-dev"
 }
 
 source "https://libssh2.org/download/libssh2-${recipe.version}.tar.xz" {
     blake3 "89cb8c30d467a4c2395309539594c4d7098baf8d429234dfdd740abd380ddb23"
+}
+
+source "CVE-2026-55200-transport-packet-length.patch" {
+    blake3 "105cd787902059146562f097f84577bb7e45d1e8d8effba5e53275045a6b8bef"
+}
+
+source "CVE-2026-55199-ext-info-count.patch" {
+    blake3 "1c584d1cbf0849ed98506fea7911e0b4703178f735fd036cf194b551699c9723"
+}
+
+source "CVE-2026-7598-userauth-lengths.patch" {
+    blake3 "8f4d9941c85d8e97462ccf7f9feafd00c43fb68b216ae948baa1657586e9bd1a"
+}
+
+source "CVE-2025-15661-sftp-symlink.patch" {
+    blake3 "17fc7c068c53d3cbbfdc5472b460eaaadc805bf6abf28e6fbc8ee5238dd8f3f4"
+}
+
+prepare {
+    script r#"
+        for fix in CVE-2026-55200-transport-packet-length \
+                 CVE-2026-55199-ext-info-count \
+                 CVE-2026-7598-userauth-lengths \
+                 CVE-2025-15661-sftp-symlink; do
+            patch -Np1 -i "${MERE_SOURCES_DIR}/${fix}.patch"
+        done
+    "#
 }
 
 build {
