@@ -1,0 +1,5 @@
+{
+  "package": "mere",
+  "argv": ["/usr/bin/mere", "--version"],
+  "timeoutSeconds": 10
+}
