@@ -1,0 +1,35 @@
+{
+  "_type": "https://in-toto.io/Statement/v1",
+  "predicateType": "https://merelinux.org/attestation/recipe-lifecycle/v1",
+  "subject": [
+    {
+      "name": "rsync-3.4.4-1-x86_64-b7ca20777bbe7f297c7b2c585196bb757aecad532e6b4d0cd97484b79b10b8bc.pkg.tar.zst",
+      "digest": {
+        "sha256": "0faacead5a8e8273645148a87329d46dd63d995b859b246eee6b7ec699f778f0"
+      }
+    }
+  ],
+  "predicate": {
+    "repository": "jhuntwork/merelinux",
+    "tree": "66c854a740aadeec298da4e88025f01166bd0ba6",
+    "recipe": "core/rsync",
+    "arch": "x86_64",
+    "workflow": {
+      "name": "@jeremy/mere-dev/recipe-candidate-validation",
+      "sha256": "0e70115373923bf388865b1dd7c55c315ffa6e3b4a6be030bea332d902592677",
+      "runId": "e012beb0-a024-41c2-8754-e48188b7da80"
+    },
+    "validation": "passed",
+    "build": "passed",
+    "checks": {},
+    "smoke": {
+      "status": "passed",
+      "runner": "recipe-smoke",
+      "archive": "rsync-3.4.4-1-x86_64-b7ca20777bbe7f297c7b2c585196bb757aecad532e6b4d0cd97484b79b10b8bc.pkg.tar.zst",
+      "archiveSha256": "0faacead5a8e8273645148a87329d46dd63d995b859b246eee6b7ec699f778f0",
+      "runnerSha256": "6ac084b80c766bc8191e7fcce4f42d3d595de9b9b8df5679293419cf8899ce64",
+      "dependencyManifestSha256": "ffe6abdb6fcab8f28b285ccdf943a63290910fa7c7f91b7f6d015e69958270ea"
+    },
+    "mereSha256": "9a45fece3a87a94407da7971372291d3f44ab954cb7fa3e0b753185cd99078d8"
+  }
+}
