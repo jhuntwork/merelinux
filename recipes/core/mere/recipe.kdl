@@ -1,6 +1,6 @@
 recipe {
     name "mere"
-    version "0.27.0"
+    version "0.28.0"
     release 1
     description "The Mere package manager"
     url "https://github.com/jhuntwork/mere"
@@ -13,11 +13,11 @@ recipe {
 // cannot be limited to an architecture, so both are fetched for every build
 // and the install phase picks the one for ${recipe.arch}.
 source "https://github.com/jhuntwork/mere/releases/download/v${recipe.version}/mere-${recipe.version}-linux-x86_64" {
-    blake3 "4ab6ecc345c0bd27849a941d9232f13e436322061c6bba2c5a088d49c0b18c06"
+    blake3 "f0c0494939934bdbd630d31a3be2522486c9f91907ae584f8e717ff51bae5a3e"
 }
 
 source "https://github.com/jhuntwork/mere/releases/download/v${recipe.version}/mere-${recipe.version}-linux-aarch64" {
-    blake3 "905797b1febb5ea337e0e6ba533ef4f6d892697de1b72f5a6de76aa365cc7ca9"
+    blake3 "87cf686c6790f82a67e5870c865e9fbada04e207656e5ba0aeafa72c1a5d11bc"
 }
 
 install {
