@@ -1,0 +1,10 @@
+{
+  "package": "sqlite",
+  "argv": [
+    "/usr/bin/sqlite3",
+    "-batch",
+    ":memory:"
+  ],
+  "timeoutSeconds": 60,
+  "stdin": ".dbconfig defensive off\n\nCREATE VIRTUAL TABLE docs USING fts5(title, body);\nINSERT INTO docs VALUES ('alpha', 'the quick brown fox'), ('beta', 'jumps over the lazy dog'), ('gamma', 'quick thinking wins');\n\n.testcase fts5-match-count\nSELECT count(*) FROM docs WHERE docs MATCH 'quick';\n.check 2\n\n.testcase fts5-match-title\nSELECT title FROM docs WHERE docs MATCH 'lazy';\n.check beta\n\n.testcase fts5-and-query\nSELECT title FROM docs WHERE docs MATCH 'quick AND fox';\n.check alpha\n\n.testcase fts5-integrity-check\nINSERT INTO docs(docs) VALUES ('integrity-check');\n.check ''\n\n.testcase json-extract\nSELECT json_extract('{\"a\":[1,2,3]}', '$.a[2]');\n.check 3\n\n.testcase window-function\nSELECT max(s) FROM (SELECT sum(x) OVER (ORDER BY x) AS s FROM (SELECT 1 AS x UNION ALL SELECT 2 UNION ALL SELECT 3));\n.check 6\n\n.testcase dbstat\nSELECT count(*) > 0 FROM dbstat;\n.check 1\n\n.testcase compile-options\nSELECT count(*) FROM pragma_compile_options WHERE compile_options IN ('ENABLE_FTS5', 'ENABLE_DBSTAT_VTAB', 'ENABLE_COLUMN_METADATA', 'ENABLE_UNLOCK_NOTIFY');\n.check 4\n\n-- An FTS5 index whose second term claims to be longer than its leaf page\n-- (CVE-2026-11822). Releases before 3.53.2 read past the page; later ones\n-- report corruption.\nCREATE VIRTUAL TABLE t USING fts5(x);\nINSERT INTO t(rowid, x) VALUES (1, 'aaaa'), (2, 'aabb'), (3, 'aacc'), (4, 'aadd'), (5, 'aaee');\nINSERT INTO t(t) VALUES ('optimize');\n\n.testcase fts5-intact-index\nSELECT rowid FROM t WHERE t MATCH 'aacc';\n.check 3\n\n.testcase fts5-tamper-target-found\nSELECT instr(block, x'03026262') > 0 FROM t_data WHERE id = (SELECT max(id) FROM t_data);\n.check 1\n\nUPDATE t_data SET block = substr(block, 1, instr(block, x'03026262') - 1) || x'037f' || substr(block, instr(block, x'03026262') + 2) WHERE id = (SELECT max(id) FROM t_data);\n\n.testcase fts5-oversized-term-rejected\nSELECT rowid FROM t WHERE t MATCH 'aacc';\n.check -glob '*fts5: corruption*'\n"
+}
