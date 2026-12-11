@@ -1,7 +1,7 @@
 recipe {
     name "gdk-pixbuf"
     version "2.42.12"
-    release 1
+    release 2
     description "Image loading library"
     url "https://gitlab.gnome.org/GNOME/gdk-pixbuf"
     archs "aarch64" "x86_64"
@@ -15,6 +15,7 @@ recipe {
             "mimalloc-dev" \
             "musl-dev" \
             "ninja" \
+            "patch" \
             "pcre2" \
             "pcre2-dev" \
             "pkgconf" \
@@ -24,6 +25,28 @@ recipe {
 
 source "https://download.gnome.org/sources/gdk-pixbuf/2.42/gdk-pixbuf-${recipe.version}.tar.xz" {
     blake3 "edf54b48c7008c0ec52e0224b6a10ea680bbb94c23b71fbe5d19ae8e72706bc6"
+}
+
+source "CVE-2025-6199-lzw-bytes-written.patch" {
+    blake3 "44c3e5f0212a76754d6f60ee00dac3c920b7cb6cb3459b8484a904995bb9a90c"
+}
+
+source "CVE-2025-7345-jpeg-icc-chunks.patch" {
+    blake3 "3f952d3f44150a80d1642763d89d84af77949a4220b7274a0cf9dff1b52da6b3"
+}
+
+source "CVE-2026-5201-jpeg-components.patch" {
+    blake3 "eee47657d25340e8260543c1bb9aa33da51056aa20d0f341d099c80270f3aea4"
+}
+
+prepare {
+    script r#"
+        for fix in CVE-2025-6199-lzw-bytes-written \
+                 CVE-2025-7345-jpeg-icc-chunks \
+                 CVE-2026-5201-jpeg-components; do
+            patch -Np1 -i "${MERE_SOURCES_DIR}/${fix}.patch"
+        done
+    "#
 }
 
 build {
