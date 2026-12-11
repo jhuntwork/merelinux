@@ -1,0 +1,36 @@
+{
+  "_type": "https://in-toto.io/Statement/v1",
+  "predicateType": "https://merelinux.org/attestation/recipe-lifecycle/v1",
+  "subject": [
+    {
+      "name": "fontconfig-2.16.0-2-x86_64-7a3ce3bf2542118993ba838557acc3626f4907046b677494461b394447707d86.pkg.tar.zst",
+      "digest": {
+        "sha256": "91d14fe9bfc6e1a846bd6beb98f0a31808b6aee1085008c454d1a0fca9379b04"
+      }
+    },
+    {
+      "name": "fontconfig-dev-2.16.0-2-x86_64-a940b09bc481f579171bd69351de3ce448987fdfa75d1f4cb7aea64f05713aa3.pkg.tar.zst",
+      "digest": {
+        "sha256": "a03029c359acf16c0bf41550198fea6c2b45aaa5c9eb065e6a021bfd21a8b26b"
+      }
+    }
+  ],
+  "predicate": {
+    "repository": "jhuntwork/merelinux",
+    "tree": "b441d90c5ac21ce50258c49acc6a341117c3bccb",
+    "recipe": "desktop/fontconfig",
+    "arch": "x86_64",
+    "workflow": {
+      "name": "@jeremy/mere-dev/recipe-candidate-validation",
+      "sha256": "0e70115373923bf388865b1dd7c55c315ffa6e3b4a6be030bea332d902592677",
+      "runId": "dcf56524-6661-4019-bf57-630db27e9fa3"
+    },
+    "validation": "passed",
+    "build": "passed",
+    "checks": {},
+    "smoke": {
+      "status": "not-required"
+    },
+    "mereSha256": "2a647a110d6e110e7444d16752e3336c058db852a2f310c874b2adaf4580f077"
+  }
+}
