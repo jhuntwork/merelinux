@@ -3,7 +3,7 @@
   "argv": [
     "/usr/bin/python3",
     "-c",
-    "import ctypes, sqlite3, ssl, zlib; assert sqlite3.connect(':memory:').execute('select 42').fetchone() == (42,); assert zlib.decompress(zlib.compress(b'mere')) == b'mere'; assert ssl.OPENSSL_VERSION; print('Python modules OK')"
+    "import ctypes, sqlite3, ssl, zlib; assert sqlite3.sqlite_version_info >= (3, 53, 2); assert sqlite3.connect(':memory:').execute('select 42').fetchone() == (42,); assert zlib.decompress(zlib.compress(b'mere')) == b'mere'; assert ssl.OPENSSL_VERSION; print('Python modules OK')"
   ],
   "timeoutSeconds": 30
 }

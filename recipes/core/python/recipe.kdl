@@ -1,7 +1,7 @@
 recipe {
     name "python"
     version "3.14.11"
-    release 1
+    release 2
     description "A clear and powerful object-oriented programming language,"
     url "http://www.python.org"
     licenses "Python"
