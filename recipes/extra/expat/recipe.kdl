@@ -1,6 +1,6 @@
 recipe {
     name "expat"
-    version "2.7.5"
+    version "2.11.0"
     release 1
     description "Fast streaming XML parser written in C"
     url "https://libexpat.github.io/"
@@ -12,8 +12,8 @@ recipe {
             "musl-dev"
 }
 
-source "https://github.com/libexpat/libexpat/releases/download/R_2_7_5/expat-${recipe.version}.tar.bz2" {
-    blake3 "0a5bbdd6c23b7f61e216b0e0f2814ace56ff37cd5182ae5ae8414cb1bc4aa244"
+source "https://github.com/libexpat/libexpat/releases/download/R_2_11_0/expat-${recipe.version}.tar.bz2" {
+    blake3 "fd83e12821558b2c6fa9b95417dee1de7db25c957a014b4e3f5b75352b64a966"
 }
 
 build {
