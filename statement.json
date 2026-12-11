@@ -1,0 +1,41 @@
+{
+  "_type": "https://in-toto.io/Statement/v1",
+  "predicateType": "https://merelinux.org/attestation/recipe-lifecycle/v1",
+  "subject": [
+    {
+      "name": "python-3.14.11-2-x86_64-bd787e3e71622160bd3d614c6187426341153da1d34b7473eadcc0d853a4b68b.pkg.tar.zst",
+      "digest": {
+        "sha256": "d0d540345ee08fea5af287e16a33f7c732ebf9a7fcdb16d0bd7c8847ca10462a"
+      }
+    },
+    {
+      "name": "python-dev-3.14.11-2-x86_64-bbb14bc4be6839e0a9cd3d05b56b1a4be9a42c815d484343b628c22581e2ec01.pkg.tar.zst",
+      "digest": {
+        "sha256": "80a2a6ee5114b37a2c58606b18ef733d329c594121aad39bd9ae5dd8c5c30f2c"
+      }
+    }
+  ],
+  "predicate": {
+    "repository": "jhuntwork/merelinux",
+    "tree": "b91c4d2182d495d119c8dc1932273d8713db6630",
+    "recipe": "core/python",
+    "arch": "x86_64",
+    "workflow": {
+      "name": "@jeremy/mere-dev/recipe-candidate-validation",
+      "sha256": "0e70115373923bf388865b1dd7c55c315ffa6e3b4a6be030bea332d902592677",
+      "runId": "cccc1ffa-db51-406c-90f7-f4bd535e64e7"
+    },
+    "validation": "passed",
+    "build": "passed",
+    "checks": {},
+    "smoke": {
+      "status": "passed",
+      "runner": "recipe-smoke",
+      "archive": "python-3.14.11-2-x86_64-bd787e3e71622160bd3d614c6187426341153da1d34b7473eadcc0d853a4b68b.pkg.tar.zst",
+      "archiveSha256": "d0d540345ee08fea5af287e16a33f7c732ebf9a7fcdb16d0bd7c8847ca10462a",
+      "runnerSha256": "6ac084b80c766bc8191e7fcce4f42d3d595de9b9b8df5679293419cf8899ce64",
+      "dependencyManifestSha256": "a0faed8572563160ae22f8acde144b0da374f3ab4b5ab0a8993e38ccd7d47dda"
+    },
+    "mereSha256": "2a647a110d6e110e7444d16752e3336c058db852a2f310c874b2adaf4580f077"
+  }
+}
