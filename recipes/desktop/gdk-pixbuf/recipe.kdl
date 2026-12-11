@@ -1,7 +1,7 @@
 recipe {
     name "gdk-pixbuf"
     version "2.42.12"
-    release 2
+    release 3
     description "Image loading library"
     url "https://gitlab.gnome.org/GNOME/gdk-pixbuf"
     archs "aarch64" "x86_64"
@@ -39,6 +39,10 @@ source "CVE-2026-5201-jpeg-components.patch" {
     blake3 "eee47657d25340e8260543c1bb9aa33da51056aa20d0f341d099c80270f3aea4"
 }
 
+source "update-loader-cache" {
+    blake3 "0a6884eb53b3a64aab7b8e64742e4d8384c4ba4e2de7c484a09077046ffb13ea"
+}
+
 prepare {
     script r#"
         for fix in CVE-2025-6199-lzw-bytes-written \
@@ -57,6 +61,7 @@ build {
             -Ddefault_library=both \
             -Dintrospection=disabled \
             -Dman=false \
+            -Dgio_sniffing=false \
             --wrap-mode=nofallback
         ninja -C build/
     "#
@@ -65,6 +70,8 @@ build {
 install {
     script r#"
         ninja -C build/ install
+        install -D -m 0755 "${MERE_SOURCES_DIR}/update-loader-cache" \
+            "${DESTDIR}/usr/libexec/gdk-pixbuf-update-loader-cache"
     "#
 }
 
@@ -72,7 +79,13 @@ package "gdk-pixbuf" {
     files "usr/bin/" \
           "usr/lib/lib*.so*" \
           "usr/lib/gdk-pixbuf-2.0/" \
+          "usr/libexec/gdk-pixbuf-update-loader-cache" \
           "usr/share/thumbnailers/"
+
+    realizer "gdk-pixbuf-loaders" {
+        inputs "usr/lib/gdk-pixbuf-2.0/*/loaders/*.so"
+        command "/usr/libexec/gdk-pixbuf-update-loader-cache"
+    }
 }
 
 package "gdk-pixbuf-dev" {
