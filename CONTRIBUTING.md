@@ -4,7 +4,7 @@ Thanks for your interest in contributing to Mere Linux!
 
 ## What you'll need
 
-- The `mere` binary ([download](https://codeberg.org/merelinux/mere/releases/latest))
+- The `mere` binary ([download](https://github.com/jhuntwork/mere/releases/latest))
 - An initialized store (`sudo mere store init`)
 - The official repo config and key:
   ```sh
@@ -17,7 +17,7 @@ Thanks for your interest in contributing to Mere Linux!
 Recipes live at `recipes/<category>/<package-name>/recipe.kdl`.
 
 For the full format reference, see the
-[Recipe Specification](https://codeberg.org/merelinux/mere/src/branch/main/docs/design/recipe_spec.md).
+[Recipe Specification](https://github.com/jhuntwork/mere/blob/main/docs/design/recipe_spec.md).
 
 A minimal recipe looks like:
 
