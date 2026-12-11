@@ -1,0 +1,36 @@
+{
+  "_type": "https://in-toto.io/Statement/v1",
+  "predicateType": "https://merelinux.org/attestation/recipe-lifecycle/v1",
+  "subject": [
+    {
+      "name": "libpcap-1.10.7-1-x86_64-e2492c2f2713a9af206cb8093650a17ab3f7de416e8aeab72c131e4d32f7f230.pkg.tar.zst",
+      "digest": {
+        "sha256": "f01e664947e8168b06ac3f3dd3c309599533b9a5cbd308f6fb2a364745772ba9"
+      }
+    },
+    {
+      "name": "libpcap-dev-1.10.7-1-x86_64-5a1c94552822ca70b21d014a370a806c03510fb450c54260d8e4e2ab6e5b4cdd.pkg.tar.zst",
+      "digest": {
+        "sha256": "eee64f0d50707473224486c9c168bf86997fc6ef86d57303cf5591e3d4c12d76"
+      }
+    }
+  ],
+  "predicate": {
+    "repository": "jhuntwork/merelinux",
+    "tree": "c4e7c21cb3104934b98065d53475199886431ff4",
+    "recipe": "extra/libpcap",
+    "arch": "x86_64",
+    "workflow": {
+      "name": "@jeremy/mere-dev/recipe-candidate-validation",
+      "sha256": "0e70115373923bf388865b1dd7c55c315ffa6e3b4a6be030bea332d902592677",
+      "runId": "73fa15da-f2df-478f-971d-355bc5767dd7"
+    },
+    "validation": "passed",
+    "build": "passed",
+    "checks": {},
+    "smoke": {
+      "status": "not-required"
+    },
+    "mereSha256": "2a647a110d6e110e7444d16752e3336c058db852a2f310c874b2adaf4580f077"
+  }
+}
