@@ -1,0 +1,6 @@
+#!/bin/sh
+# Regenerate the loader cache inside the generation Mere is assembling.
+# The realizer environment is fixed, so the cache location is set here.
+set -e
+export GDK_PIXBUF_MODULE_FILE="${MERE_REALIZATION_ROOT}/usr/lib/gdk-pixbuf-2.0/2.10.0/loaders.cache"
+exec /usr/bin/gdk-pixbuf-query-loaders --update-cache
