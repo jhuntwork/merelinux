@@ -1,0 +1,47 @@
+{
+  "_type": "https://in-toto.io/Statement/v1",
+  "predicateType": "https://merelinux.org/attestation/recipe-lifecycle/v1",
+  "subject": [
+    {
+      "name": "libsqlite-3.55.0-1-x86_64-b4ca153be7410996ff601f180ab6ed5d5a4c1cd38cdf611dd4fb239294572b16.pkg.tar.zst",
+      "digest": {
+        "sha256": "128be33158c61c8d5d6219fa17a32d21dc2f73fdf8728ce2fdccc9cfd6680ca2"
+      }
+    },
+    {
+      "name": "libsqlite-dev-3.55.0-1-x86_64-5a96c4d532ea615bbebc50287ed4fc1595b4e275fdd76884450fe65b71b75c96.pkg.tar.zst",
+      "digest": {
+        "sha256": "325ef60608bed6f1adda9eccffd928267e3e81d288d6a9ace636ad0d7ffae8d0"
+      }
+    },
+    {
+      "name": "sqlite-3.55.0-1-x86_64-87cb058384dba919c106e26fa7cf3b36302c816d073ae8735e59d95326bf748c.pkg.tar.zst",
+      "digest": {
+        "sha256": "35b390ab05749c11556f61fcbfa97fe826ee3bf9847a167a9fe1d7b5407abed8"
+      }
+    }
+  ],
+  "predicate": {
+    "repository": "jhuntwork/merelinux",
+    "tree": "6a666bea83d3f637f6b783c219835404b6c0d6bd",
+    "recipe": "core/sqlite",
+    "arch": "x86_64",
+    "workflow": {
+      "name": "@jeremy/mere-dev/recipe-candidate-validation",
+      "sha256": "0e70115373923bf388865b1dd7c55c315ffa6e3b4a6be030bea332d902592677",
+      "runId": "e23c4852-10a2-41f3-b450-1e1e08739fef"
+    },
+    "validation": "passed",
+    "build": "passed",
+    "checks": {},
+    "smoke": {
+      "status": "passed",
+      "runner": "recipe-smoke",
+      "archive": "sqlite-3.55.0-1-x86_64-87cb058384dba919c106e26fa7cf3b36302c816d073ae8735e59d95326bf748c.pkg.tar.zst",
+      "archiveSha256": "35b390ab05749c11556f61fcbfa97fe826ee3bf9847a167a9fe1d7b5407abed8",
+      "runnerSha256": "6ac084b80c766bc8191e7fcce4f42d3d595de9b9b8df5679293419cf8899ce64",
+      "dependencyManifestSha256": "5da5b2a0960d8df644c078ee752b5f972e96937a0ba7959e12de3be39df94625"
+    },
+    "mereSha256": "2a647a110d6e110e7444d16752e3336c058db852a2f310c874b2adaf4580f077"
+  }
+}
