@@ -1,0 +1,41 @@
+{
+  "_type": "https://in-toto.io/Statement/v1",
+  "predicateType": "https://merelinux.org/attestation/recipe-lifecycle/v1",
+  "subject": [
+    {
+      "name": "gdk-pixbuf-2.42.12-3-x86_64-cd6529274aa703cc170ef5d35ae9995972a2cfc50d69ba52f3e12030b354ed58.pkg.tar.zst",
+      "digest": {
+        "sha256": "9901b4bc030cc777437f580faafa030416193af20b6b4eea70c4a005a2c838d7"
+      }
+    },
+    {
+      "name": "gdk-pixbuf-dev-2.42.12-3-x86_64-dc7312b310aa2d40efe8ded49f1a0268893af32fa861cdc4faaaa134310ceaa8.pkg.tar.zst",
+      "digest": {
+        "sha256": "f36380f55aad55bbccf8f978173303e6b39c9e0917b974da2f4212982b632984"
+      }
+    }
+  ],
+  "predicate": {
+    "repository": "jhuntwork/merelinux",
+    "tree": "bdfe61aa42b880fec9e8c28f3d6636ba42ed7c38",
+    "recipe": "desktop/gdk-pixbuf",
+    "arch": "x86_64",
+    "workflow": {
+      "name": "@jeremy/mere-dev/recipe-candidate-validation",
+      "sha256": "0e70115373923bf388865b1dd7c55c315ffa6e3b4a6be030bea332d902592677",
+      "runId": "bb18d06f-1d9e-442b-ace2-c30f1525606a"
+    },
+    "validation": "passed",
+    "build": "passed",
+    "checks": {},
+    "smoke": {
+      "status": "passed",
+      "runner": "recipe-smoke",
+      "archive": "gdk-pixbuf-2.42.12-3-x86_64-cd6529274aa703cc170ef5d35ae9995972a2cfc50d69ba52f3e12030b354ed58.pkg.tar.zst",
+      "archiveSha256": "9901b4bc030cc777437f580faafa030416193af20b6b4eea70c4a005a2c838d7",
+      "runnerSha256": "6ac084b80c766bc8191e7fcce4f42d3d595de9b9b8df5679293419cf8899ce64",
+      "dependencyManifestSha256": "c3bf57d06190e5144bec7997897f62e6d68b01ddab69c656b7e2b2b400b2803a"
+    },
+    "mereSha256": "2a647a110d6e110e7444d16752e3336c058db852a2f310c874b2adaf4580f077"
+  }
+}
