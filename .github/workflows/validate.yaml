@@ -10,7 +10,7 @@ jobs:
   validate:
     runs-on: ubuntu-24.04
     container:
-      image: mere/ci:v0.28.0@sha256:59e53c86b1134d5f56ceadc7e5005b6f3b0f65d98d3aea545b86ad38f0daf264
+      image: mere/ci:v0.29.0@sha256:9a41fe375ce47f0b577c5fde4708427d4a616b04844c4dabae9a308e5fdf101f
     env:
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
     steps:
