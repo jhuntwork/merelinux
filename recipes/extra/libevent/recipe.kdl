@@ -1,6 +1,6 @@
 recipe {
     name "libevent"
-    version "2.1.12"
+    version "2.1.13"
     release 1
     description "An event notification library"
     url "https://libevent.org/"
@@ -13,7 +13,7 @@ recipe {
 }
 
 source "https://github.com/libevent/libevent/releases/download/release-${recipe.version}-stable/libevent-${recipe.version}-stable.tar.gz" {
-    blake3 "72be05db4f7879f05fe6fd95e485958223c4a0c6d3ffbb50d5ae5ebc82b8cc0c"
+    blake3 "a0e189ad0530e9d6eff25ac70a4c65ded31063145fb68d79741d18c0522fb014"
 }
 
 build {
