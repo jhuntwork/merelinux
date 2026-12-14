@@ -1,7 +1,7 @@
---- openssl-1.1.1w.orig/Configurations/10-main.conf
-+++ openssl-1.1.1w/Configurations/10-main.conf
-@@ -720,6 +720,11 @@
-         inherit_from     => [ "linux-generic64", asm("aarch64_asm") ],
+--- openssl-4.1.1.orig/Configurations/10-main.conf
++++ openssl-4.1.1/Configurations/10-main.conf
+@@ -707,6 +707,11 @@
+         asm_arch         => 'aarch64',
          perlasm_scheme   => "linux64",
      },
 +    "linux-aarch64-clang" => {
@@ -10,5 +10,5 @@
 +        CXX              => "clang++",
 +    },
      "linux-arm64ilp32" => {  # https://wiki.linaro.org/Platform/arm64-ilp32
-         inherit_from     => [ "linux-generic32", asm("aarch64_asm") ],
+         inherit_from     => [ "linux-generic32" ],
          cflags           => add("-mabi=ilp32"),

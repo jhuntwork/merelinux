@@ -1,6 +1,6 @@
 recipe {
     name "openssl"
-    version "3.6.5"
+    version "4.1.1"
     release 1
     description "a toolkit for the TLS and SSL protocols"
     url "https://www.openssl.org"
@@ -19,11 +19,11 @@ recipe {
 }
 
 source "https://www.openssl.org/source/openssl-${recipe.version}.tar.gz" {
-    blake3 "1f7fe0f6b2d9c46f70eee94d4e8700cf754623e9764af424e3eb9a9127d77999"
+    blake3 "7d00edd8a191e6e988db71b2ac945bb69c1d8ff91cee813eb2942f0983113eb1"
 }
 
 source "linux-aarch64-clang.patch" {
-    blake3 "df15e9b87f6835ae9eb3961d60d7d5fb4331acf3fca481442656c5f19261fecc"
+    blake3 "67b9c64d04efcfc340cbbcaa89ebc3f087f0a2ab498043ec73e42fc0f31df68f"
 }
 
 prepare {
@@ -57,16 +57,15 @@ package "openssl" {
           "usr/share/man/man7/"
 }
 
-package "libssl-3" {
-    files "usr/lib/engines-3/" \
-          "usr/lib/lib*.so.*" \
-          "usr/lib/lib*.so"
+package "libssl-4" {
+    files "usr/lib/lib*.so.*"
 }
 
 package "openssl-dev" {
     files "usr/include/" \
           "usr/lib/cmake/" \
           "usr/lib/lib*.a" \
+          "usr/lib/lib*.so" \
           "usr/lib/pkgconfig/" \
           "usr/share/doc/" \
           "usr/share/man/man3/"
