@@ -1,0 +1,42 @@
+{
+  "_type": "https://in-toto.io/Statement/v1",
+  "predicateType": "https://merelinux.org/attestation/recipe-lifecycle/v1",
+  "subject": [
+    {
+      "name": "libssl-4-4.1.1-1-x86_64-7351e37af3c5c5b473a82f7c660186146aad4d2ef74c886d6b2673e1926616e2.pkg.tar.zst",
+      "digest": {
+        "sha256": "fb6cf28df2d008af98cb7a262b622b71cefca7994e2862b2b396df358b11eb06"
+      }
+    },
+    {
+      "name": "openssl-4.1.1-1-x86_64-441312e13c04c877a2e4bf31fdf9f9998516b518f818c1e7f330bd1549137b27.pkg.tar.zst",
+      "digest": {
+        "sha256": "ddc256857136a35b4c61ae9238cbdfe3092a1a3798fc52bf08cb6329b0179056"
+      }
+    },
+    {
+      "name": "openssl-dev-4.1.1-1-x86_64-2de148fd4b56f60ad0dd5e8375855380e02248220522600f7288ea90d9dd58e3.pkg.tar.zst",
+      "digest": {
+        "sha256": "46179d418af73248b8c84d37f39fe17dd7995128eb90cda203e22bffb163531e"
+      }
+    }
+  ],
+  "predicate": {
+    "repository": "jhuntwork/merelinux",
+    "tree": "f4159d9f635b91343bbb56e1bbcd9ffe937ffb9f",
+    "recipe": "core/openssl",
+    "arch": "x86_64",
+    "workflow": {
+      "name": "@jeremy/mere-dev/recipe-candidate-validation",
+      "sha256": "0794d41ee16ddc11cc24a3940776757107603569ea21dc754a267f11aa7824cc",
+      "runId": "69b7397e-a7ad-41cf-b024-89235c082f97"
+    },
+    "validation": "passed",
+    "build": "passed",
+    "checks": {},
+    "smoke": {
+      "status": "not-required"
+    },
+    "mereSha256": "1b7963a8f29ea8bff6c11023b36e31d07196a61df57af72ff5d444f595e98b87"
+  }
+}
