@@ -13,13 +13,19 @@ def load_spec(recipe):
         raise ValueError(f'{recipe} does not contain recipe.kdl')
     spec = json.loads((recipe / 'smoke.json').read_text())
     required = {'package', 'argv', 'timeoutSeconds'}
-    if not isinstance(spec, dict) or required - spec.keys() or spec.keys() - (required | {'stdin'}):
-        raise ValueError('smoke.json needs package, argv, and timeoutSeconds; stdin is optional')
+    if not isinstance(spec, dict) or required - spec.keys() or spec.keys() - (required | {'stdin', 'tools'}):
+        raise ValueError('smoke.json needs package, argv, and timeoutSeconds; stdin and tools are optional')
     if 'stdin' in spec and (not isinstance(spec['stdin'], str) or len(spec['stdin'].encode('utf-8')) > 65536):
         raise ValueError('stdin must be a UTF-8 string of at most 65536 bytes')
     package, argv, timeout = spec['package'], spec['argv'], spec['timeoutSeconds']
     if not isinstance(package, str) or not re.fullmatch(r'[a-z0-9][a-z0-9._+-]*', package):
         raise ValueError('package must be a package name')
+    if 'tools' in spec:
+        tools = spec['tools']
+        if (not isinstance(tools, list) or not 1 <= len(tools) <= 8 or len(set(tools)) != len(tools)
+                or any(not isinstance(tool, str) or not re.fullmatch(r'[a-z0-9][a-z0-9._+-]*', tool) or tool == package
+                       for tool in tools)):
+            raise ValueError('tools must be one to eight distinct package names other than the tested package')
     if (not isinstance(argv, list) or not argv
             or any(not isinstance(arg, str) or any(ch in arg for ch in '\n\r\0') for arg in argv)
             or not argv[0].startswith('/')):
@@ -59,6 +65,8 @@ def main():
     ]
     if args.deps is not None:
         command += ['--deps', str(args.deps)]
+    for tool in spec.get('tools', []):
+        command += ['--tool', tool]
     for companion in args.companion:
         if not re.fullmatch(r'[a-z0-9][a-z0-9._+-]*:[0-9a-f]{64}', companion):
             parser.error('--companion must be PACKAGE:ARCHIVE_SHA256')
