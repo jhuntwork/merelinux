@@ -1,6 +1,6 @@
 recipe {
     name "go"
-    version "1.26.11"
+    version "1.27.5"
     release 1
     description "The Go programming language"
     url "https://go.dev"
@@ -12,15 +12,15 @@ recipe {
 }
 
 source "https://go.dev/dl/go${recipe.version}.src.tar.gz" {
-    blake3 "6e70445519c463b0dce12f65a6399bd504f205ba7061ee01ccae3d632b8377e5"
+    blake3 "831d3c72445250ffa87aaf3eb8a163f28fc993d4b20641a46dc8039569f1a8eb"
 }
 
 source "https://go.dev/dl/go${recipe.version}.linux-amd64.tar.gz" {
-    blake3 "ba697ccf00f29345a18358bd0415e6012e3e2de0c543d8f1185f238032a542c3"
+    blake3 "548685d2d6db911bc522a988c44d22f75c317db992906c748e6f6c9069e391d3"
 }
 
 source "https://go.dev/dl/go${recipe.version}.linux-arm64.tar.gz" {
-    blake3 "eaf79e5db2a622c7097756609b6dea665e7c1f8fa761291e4bd15994fa14d449"
+    blake3 "20f24773e2550b453b0da1a12d714f43647cf538bfaab450d142c6b92fbcc63b"
 }
 
 build {
