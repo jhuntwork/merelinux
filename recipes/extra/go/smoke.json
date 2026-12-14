@@ -1,0 +1,9 @@
+{
+  "package": "go",
+  "argv": [
+    "/bin/sh",
+    "-ec",
+    "d=$(mktemp -d); export HOME=\"$d\" GOCACHE=\"$d/cache\" GOTOOLCHAIN=local; /usr/bin/go version | grep -q '^go version go1\\.'; case \"$(/usr/bin/go env GOROOT)\" in */usr/lib/go) ;; *) exit 1 ;; esac; /usr/bin/go list runtime fmt net/http > \"$d/list\"; test \"$(wc -l < \"$d/list\")\" = 3; printf 'package main\\n\\nfunc main() {}\\n' > \"$d/main.go\"; test -z \"$(/usr/bin/gofmt -l \"$d\")\""
+  ],
+  "timeoutSeconds": 60
+}
