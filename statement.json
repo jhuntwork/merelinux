@@ -1,0 +1,30 @@
+{
+  "_type": "https://in-toto.io/Statement/v1",
+  "predicateType": "https://merelinux.org/attestation/recipe-lifecycle/v1",
+  "subject": [
+    {
+      "name": "go-1.27.5-1-x86_64-1d581edc683bf866c5234b188fd4c555470b7fb47456463cd6bccadf94f02642.pkg.tar.zst",
+      "digest": {
+        "sha256": "57e0ffbcf670b69dd9a4595593015ac9b9224e23a6139fbcfc07d2b8e01be246"
+      }
+    }
+  ],
+  "predicate": {
+    "repository": "jhuntwork/merelinux",
+    "tree": "9c792604245be232851c68395aa2940491cfd86b",
+    "recipe": "extra/go",
+    "arch": "x86_64",
+    "workflow": {
+      "name": "@jeremy/mere-dev/recipe-candidate-validation",
+      "sha256": "0794d41ee16ddc11cc24a3940776757107603569ea21dc754a267f11aa7824cc",
+      "runId": "53786d34-566c-4ee5-aadc-1837de8d29d6"
+    },
+    "validation": "passed",
+    "build": "passed",
+    "checks": {},
+    "smoke": {
+      "status": "not-required"
+    },
+    "mereSha256": "1b7963a8f29ea8bff6c11023b36e31d07196a61df57af72ff5d444f595e98b87"
+  }
+}
