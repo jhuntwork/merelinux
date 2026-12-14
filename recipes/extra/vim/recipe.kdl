@@ -1,6 +1,6 @@
 recipe {
     name "vim"
-    version "9.2.1509"
+    version "9.2.1514"
     release 1
     description "An IMproved version of the vi editor"
     url "https://www.vim.org"
@@ -15,7 +15,7 @@ recipe {
 }
 
 source "https://github.com/vim/vim/archive/refs/tags/v${recipe.version}.tar.gz" {
-    blake3 "cea6752edc542e0917518842d08756984f14403a510f67fe52d0a3466bc7db69"
+    blake3 "5d5a1f69d5da3d81e42048095f4c60e4de0acb27363ec52f1b8567b051003bf9"
 }
 
 source "vimrc" {
