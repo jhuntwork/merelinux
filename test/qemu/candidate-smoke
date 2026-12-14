@@ -182,8 +182,15 @@ export MERE_CANDIDATE_INPUTS MERE_GUEST_TESTS MERE_BOOT_TESTS MERE_CA_SCENARIO
 script_dir=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 # mke2fs preserves staged ownership. Map the invoking user to guest UID 0
 # so setuid programs in the guest (including BusyBox) retain the right owner.
-if [ "$(id -u)" -ne 0 ]; then
-    unshare --user --map-root-user sh "$script_dir/dinit-smoke" "$mere" "$results"
-else
+# Hosts without an unshare utility, such as a BusyBox built without the
+# applet, use bwrap, as packaged-boot-smoke does.
+if [ "$(id -u)" -eq 0 ]; then
     sh "$script_dir/dinit-smoke" "$mere" "$results"
+elif command -v unshare >/dev/null 2>&1; then
+    unshare --user --map-root-user sh "$script_dir/dinit-smoke" "$mere" "$results"
+elif command -v bwrap >/dev/null 2>&1; then
+    bwrap --unshare-user --uid 0 --gid 0 --cap-add ALL --dev-bind / / \
+        sh "$script_dir/dinit-smoke" "$mere" "$results"
+else
+    fail 'Running as a non-root user needs unshare or bwrap'
 fi
