@@ -75,6 +75,9 @@ SERVICE
 cat > "$root/etc/dinit.d/probe" <<'SERVICE'
 type = scripted
 command = /bin/sh /etc/guest-probe
+# Installing a candidate and its dependencies under emulation can take longer
+# than dinit's default 60 seconds; QEMU_TIMEOUT bounds the run.
+start-timeout = 600
 options = starts-on-console
 SERVICE
 cat > "$root/etc/dinit.d/shutdown-probe" <<'SERVICE'

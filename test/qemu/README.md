@@ -260,7 +260,10 @@ Mere binary (tested with 0.25.0), and, when not root, `unshare` (or `bwrap`
 when there is no `unshare`) with unprivileged user namespaces. Host
 preparation may use the network; the guest has no
 network device. No host mounts, KVM, or loop devices are required. Increase
-`QEMU_DISK_SIZE` for larger candidates or dependency mirrors.
+`QEMU_DISK_SIZE` for larger candidates or dependency mirrors. The guest probe
+may run for up to 600 seconds; `QEMU_TIMEOUT` is the real limit. Installing a
+candidate with large dependencies, such as Python and Perl, takes longer than
+dinit's default start timeout of 60 seconds under emulation.
 
 Results include `setup.log`, `serial.log`, the resolved profile when available,
 and `inputs/` with boot identities, archive and repository hashes, exact argv,
