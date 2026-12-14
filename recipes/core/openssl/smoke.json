@@ -1,0 +1,14 @@
+{
+  "package": "openssl",
+  "argv": [
+    "/usr/bin/openssl",
+    "genpkey",
+    "-algorithm",
+    "EC",
+    "-pkeyopt",
+    "ec_paramgen_curve:prime256v1",
+    "-out",
+    "/dev/null"
+  ],
+  "timeoutSeconds": 60
+}
