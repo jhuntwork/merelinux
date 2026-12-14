@@ -1,6 +1,6 @@
 recipe {
     name "rsync"
-    version "3.4.4"
+    version "3.5.2"
     release 1
     description "A fast incremental file transfer utility"
     archs "aarch64" "x86_64"
@@ -15,7 +15,7 @@ recipe {
 }
 
 source "https://download.samba.org/pub/rsync/src/rsync-${recipe.version}.tar.gz" {
-    blake3 "898696b6bacf0d4d26b9461c229f2bd2c2ea14e12fa26843091aaad3dea35a47"
+    blake3 "d1158c22500357c8441886f9dbc1d88333366464c05da222b2d8b57bc90826d8"
 }
 
 build {
@@ -25,7 +25,8 @@ build {
             --disable-openssl \
             --disable-xxhash \
             --disable-zstd \
-            --disable-lz4
+            --disable-lz4 \
+            --disable-idn
         make
     "#
 }
