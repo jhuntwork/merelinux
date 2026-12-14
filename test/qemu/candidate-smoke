@@ -2,7 +2,7 @@
 # Boot a disposable guest and test one signed x86_64 candidate package.
 set -eu
 usage() {
-    printf 'Usage: %s ABSOLUTE_MERE NEW_ABSOLUTE_RESULTS REPO PUBLIC_KEY PACKAGE VERSION-RELEASE ARCHIVE_SHA256 [--deps REPO] [--companion PACKAGE:ARCHIVE_SHA256]... [--command-timeout SECONDS] [--stdin-file FILE] -- COMMAND [ARG ...]\n' "$0" >&2
+    printf 'Usage: %s ABSOLUTE_MERE NEW_ABSOLUTE_RESULTS REPO PUBLIC_KEY PACKAGE VERSION-RELEASE ARCHIVE_SHA256 [--deps REPO] [--companion PACKAGE:ARCHIVE_SHA256]... [--tool PACKAGE]... [--command-timeout SECONDS] [--stdin-file FILE] -- COMMAND [ARG ...]\n' "$0" >&2
     exit 2
 }
 [ "$#" -ge 9 ] || usage
@@ -17,6 +17,7 @@ shift 7
 fail() { printf '%s\n' "$1" >&2; exit 2; }
 deps=
 companions=
+tools=
 command_timeout=
 stdin_file=
 while [ "$#" -gt 0 ]; do
@@ -28,6 +29,14 @@ while [ "$#" -gt 0 ]; do
             companions="$companions$2
 "
             shift 2 ;;
+        --tool)
+            [ "$#" -ge 2 ] && [ -n "$2" ] || usage
+            printf '%s\n' "$2" | grep -Eq '^[a-z0-9][a-z0-9._+-]*$' || fail 'Expected --tool PACKAGE'
+            [ "$2" != "$package" ] || fail 'A tool cannot be the tested package'
+            printf '%s' "$tools" | grep -Fxq "$2" && fail 'Duplicate --tool'
+            tools="$tools$2
+"
+            shift 2 ;;
         --command-timeout) [ "$#" -ge 2 ] && [ -n "$2" ] && [ -z "$command_timeout" ] || usage; command_timeout=$2; shift 2 ;;
         --stdin-file) [ "$#" -ge 2 ] && [ -n "$2" ] && [ -z "$stdin_file" ] || usage; stdin_file=$2; shift 2 ;;
         --) break ;;
@@ -36,6 +45,9 @@ while [ "$#" -gt 0 ]; do
 done
 [ "$#" -ge 2 ] || usage
 shift
+# Tools are public packages added to the guest profile next to the candidate,
+# for example a shell. Only the dependency mirror can supply them.
+[ -z "$tools" ] || [ -n "$deps" ] || fail 'Tools need --deps: the guest has no network'
 if [ -n "$command_timeout" ]; then
     case $command_timeout in *[!0-9]*) fail 'Invalid command timeout' ;; esac
     [ "${#command_timeout}" -le 3 ] && [ "$command_timeout" -ge 1 ] && [ "$command_timeout" -le 600 ] ||
@@ -147,7 +159,13 @@ printf '%s  packages/%s\n' "$expected_hash" "$archive_name" > "$work/archive.sha
 # comes from the staged metadata; Mere verifies its signature in the guest.
 printf 'package "%s" version="%s" release=%s content-hash="%s"\n' \
     "$package" "${version_release%-*}" "${version_release##*-}" "$package_content_hash" > "$work/expected-package"
-printf 'profile {\n    %s\n}\n' "$(cat "$work/expected-package")" > "$work/profile.kdl"
+{
+    printf 'profile {\n    %s\n' "$(cat "$work/expected-package")"
+    printf '%s' "$tools" | while IFS= read -r tool; do
+        printf '    package "%s"\n' "$tool"
+    done
+    printf '}\n'
+} > "$work/profile.kdl"
 printf '%s\n' "$archive_name" > "$work/archive-name"
 printf '%s\n' "$command_timeout" > "$work/command-timeout"
 if [ -n "$stdin_file" ]; then

@@ -197,7 +197,12 @@ A recipe may opt in by placing `smoke.json` beside `recipe.kdl`. For example:
 
 `package` names one built output. `argv` starts with an absolute executable
 path and is passed literally, without a shell. Optional `stdin` supplies a
-UTF-8 fixture of at most 64 KiB to the command. `timeoutSeconds` bounds the
+UTF-8 fixture of at most 64 KiB to the command. Optional `tools` lists one to
+eight other public packages, for example `busybox` for `/bin/sh`, that are
+added to the guest profile next to the candidate. The guest profile holds only
+the candidate and its dependencies, so a test that needs a shell or any other
+program the candidate does not depend on declares it there. Tools come from the
+public dependency snapshot, so the test needs `--deps`. `timeoutSeconds` bounds the
 command inside the guest (1–600 seconds); `QEMU_TIMEOUT` separately bounds the
 whole boot and test. A command must return nonzero on failure. The `htop` check
 exercises installed binary startup; Python's check imports native modules and
