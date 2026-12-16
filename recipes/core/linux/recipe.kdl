@@ -1,6 +1,6 @@
 recipe {
     name "linux"
-    version "6.18.62"
+    version "7.3.9"
     release 1
     description "Linux kernel and modules"
     url "http://www.kernel.org"
@@ -23,8 +23,8 @@ recipe {
             "zlib-ng-dev"
 }
 
-source "https://cdn.kernel.org/pub/linux/kernel/v6.x/linux-${recipe.version}.tar.xz" {
-    blake3 "1292d1098eb0bdd33e7636260489533fa02ac8c8c3940a640a05d46eaddbced5"
+source "https://cdn.kernel.org/pub/linux/kernel/v7.x/linux-${recipe.version}.tar.xz" {
+    blake3 "85ce889dafc78e76481aaf57c051739b085d7fc2a3c3782e6f8fd6c460f20493"
 }
 
 source "mere-common.config.fragment" {
