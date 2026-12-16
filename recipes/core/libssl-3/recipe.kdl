@@ -1,0 +1,58 @@
+recipe {
+    name "libssl-3"
+    version "3.6.5"
+    release 2
+    description "OpenSSL 3 shared libraries, kept for packages built before OpenSSL 4"
+    url "https://www.openssl.org"
+    licenses "BSD"
+    archs "aarch64" "x86_64"
+    depends "busybox" \
+            "make" \
+            "mimalloc-dev" \
+            "musl-dev" \
+            "linux-headers" \
+            "llvm" \
+            "patch" \
+            "perl" \
+            "pkgconf" \
+            "zlib-ng-dev"
+}
+
+source "https://www.openssl.org/source/openssl-${recipe.version}.tar.gz" {
+    blake3 "1f7fe0f6b2d9c46f70eee94d4e8700cf754623e9764af424e3eb9a9127d77999"
+}
+
+source "linux-aarch64-clang.patch" {
+    blake3 "df15e9b87f6835ae9eb3961d60d7d5fb4331acf3fca481442656c5f19261fecc"
+}
+
+prepare {
+    script r#"
+        patch -Np1 -i "${MERE_SOURCES_DIR}/linux-aarch64-clang.patch"
+    "#
+}
+
+build {
+    script r#"
+        ./Configure \
+            --prefix=/usr \
+            --libdir=/usr/lib \
+            --openssldir=/etc/ssl \
+            linux-${recipe.arch}-clang
+        make
+    "#
+}
+
+install {
+    script r#"
+        make DESTDIR="${DESTDIR}" install
+    "#
+}
+
+// Only the shared libraries are packaged. The unversioned libssl.so and
+// libcrypto.so links belong to openssl-dev, so this package can be
+// installed beside libssl-4 without owning the same paths.
+package "libssl-3" {
+    files "usr/lib/engines-3/" \
+          "usr/lib/lib*.so.*"
+}
