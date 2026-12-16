@@ -1,14 +1,12 @@
 {
   "package": "openssl",
-  "argv": [
-    "/usr/bin/openssl",
-    "genpkey",
-    "-algorithm",
-    "EC",
-    "-pkeyopt",
-    "ec_paramgen_curve:prime256v1",
-    "-out",
-    "/dev/null"
+  "tools": [
+    "busybox"
   ],
-  "timeoutSeconds": 60
+  "argv": [
+    "/bin/sh",
+    "-ec",
+    "d=$(mktemp -d); cd \"$d\"; o=/usr/bin/openssl; printf '[req]\\ndistinguished_name=dn\\nprompt=no\\n[dn]\\nCN=smoke\\n' > c.cnf; export OPENSSL_CONF=\"$d/c.cnf\"; $o version | grep -q '^OpenSSL [0-9]'; test \"$(printf abc | $o dgst -sha256 -r | cut -d' ' -f1)\" = ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad; printf secret > p; $o enc -aes-256-cbc -pbkdf2 -pass pass:x -in p -out e; test \"$($o enc -d -aes-256-cbc -pbkdf2 -pass pass:x -in e)\" = secret; $o req -x509 -newkey ec -pkeyopt ec_paramgen_curve:prime256v1 -nodes -keyout k.pem -out c.pem -days 1; $o verify -CAfile c.pem c.pem | grep -q ': OK'; $o x509 -in c.pem -noout -subject | grep -q 'CN *= *smoke'; $o ciphers -s -tls1_3 | grep -q TLS_AES_256_GCM_SHA384"
+  ],
+  "timeoutSeconds": 120
 }
