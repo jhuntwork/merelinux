@@ -1,7 +1,7 @@
 recipe {
     name "linux-headers"
-    version "6.19.5"
-    release 2
+    version "7.3.9"
+    release 1
     description "Linux kernel headers"
     url "http://www.kernel.org"
     licenses "GPL3"
@@ -9,8 +9,8 @@ recipe {
     depends "busybox" "llvm" "make" "mimalloc-dev" "musl-dev" "patch" "rsync"
 }
 
-source "https://cdn.kernel.org/pub/linux/kernel/v6.x/linux-${recipe.version}.tar.xz" {
-    blake3 "23173bf282e40457e592d77ed4ae1409dd875b0148a1a2a5b7d710d62165788e"
+source "https://cdn.kernel.org/pub/linux/kernel/v7.x/linux-${recipe.version}.tar.xz" {
+    blake3 "85ce889dafc78e76481aaf57c051739b085d7fc2a3c3782e6f8fd6c460f20493"
 }
 
 prepare {
