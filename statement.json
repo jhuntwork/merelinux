@@ -1,0 +1,30 @@
+{
+  "_type": "https://in-toto.io/Statement/v1",
+  "predicateType": "https://merelinux.org/attestation/recipe-lifecycle/v1",
+  "subject": [
+    {
+      "name": "libssl-3-3.6.5-2-x86_64-0766c02cebea933fa62d9e68ba72fe707dc46048c48ae88a4c3ff8489d04d404.pkg.tar.zst",
+      "digest": {
+        "sha256": "1b3a68b2f30a242bfe6cef3758a738bc25ee85f6400937f35ee27bcfce65a039"
+      }
+    }
+  ],
+  "predicate": {
+    "repository": "jhuntwork/merelinux",
+    "tree": "938d68e538aa20b6f0c5e42747558c76d86d3815",
+    "recipe": "core/libssl-3",
+    "arch": "x86_64",
+    "workflow": {
+      "name": "@jeremy/mere-dev/recipe-candidate-validation",
+      "sha256": "b14834662d4f77cb561ac4189a942119876ff2ededdbc5f37cb4d2ef485b4849",
+      "runId": "f522cc24-c601-40d0-a58d-7e77cfb7ec7e"
+    },
+    "validation": "passed",
+    "build": "passed",
+    "checks": {},
+    "smoke": {
+      "status": "not-required"
+    },
+    "mereSha256": "1b7963a8f29ea8bff6c11023b36e31d07196a61df57af72ff5d444f595e98b87"
+  }
+}
