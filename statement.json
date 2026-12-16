@@ -1,0 +1,35 @@
+{
+  "_type": "https://in-toto.io/Statement/v1",
+  "predicateType": "https://merelinux.org/attestation/recipe-lifecycle/v1",
+  "subject": [
+    {
+      "name": "vim-9.2.1531-1-x86_64-64d09a87b2a07ed0db4ac4ba636d55d88fce0f83f5ca8b8896c0225abe0fc268.pkg.tar.zst",
+      "digest": {
+        "sha256": "af5365c43702b2655e4d7269a023574e7543cdf7087411fd56ad1b091f52d3e2"
+      }
+    }
+  ],
+  "predicate": {
+    "repository": "jhuntwork/merelinux",
+    "tree": "d57eff070dedd497763389a78faf352c18e5b1c5",
+    "recipe": "extra/vim",
+    "arch": "x86_64",
+    "workflow": {
+      "name": "@jeremy/mere-dev/recipe-candidate-validation",
+      "sha256": "b14834662d4f77cb561ac4189a942119876ff2ededdbc5f37cb4d2ef485b4849",
+      "runId": "a29fa316-baa2-4bfa-9016-34d7cd179681"
+    },
+    "validation": "passed",
+    "build": "passed",
+    "checks": {},
+    "smoke": {
+      "status": "passed",
+      "runner": "recipe-smoke",
+      "archive": "vim-9.2.1531-1-x86_64-64d09a87b2a07ed0db4ac4ba636d55d88fce0f83f5ca8b8896c0225abe0fc268.pkg.tar.zst",
+      "archiveSha256": "af5365c43702b2655e4d7269a023574e7543cdf7087411fd56ad1b091f52d3e2",
+      "runnerSha256": "353c3084f7f76f456bfe99a52ac50f908134b4623b7a5827cf08838874c5ae72",
+      "dependencyManifestSha256": "3ba931acd9294a443ad1939fec62e2dd55c4ce6bfb46b8e0222375233dae2316"
+    },
+    "mereSha256": "1b7963a8f29ea8bff6c11023b36e31d07196a61df57af72ff5d444f595e98b87"
+  }
+}
