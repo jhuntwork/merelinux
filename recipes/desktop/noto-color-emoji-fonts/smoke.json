@@ -1,0 +1,12 @@
+{
+  "package": "noto-color-emoji-fonts",
+  "tools": [
+    "busybox"
+  ],
+  "argv": [
+    "/bin/sh",
+    "-ec",
+    "cd /usr/share/fonts/noto-color-emoji; echo '15671215ab769fdc7162a045d56fd7d7e477c51b04e6b3c761d914d8fdd6cc44  NotoColorEmoji.ttf' | sha256sum -c -; test -s /usr/share/licenses/noto-color-emoji-fonts/LICENSE"
+  ],
+  "timeoutSeconds": 30
+}

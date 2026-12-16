@@ -1,0 +1,35 @@
+recipe {
+    name "noto-color-emoji-fonts"
+    version "2.057"
+    release 1
+    description "Noto Color Emoji bitmap (CBDT) color emoji font"
+    url "https://github.com/googlefonts/noto-emoji"
+    archs "aarch64" "x86_64"
+    licenses "OFL-1.1"
+    depends "busybox"
+}
+
+// Pinned to the commit behind release v2026-09-24-unicode18_0, which ships
+// font version 2.057. The release tag is date-based, so the version above is
+// the font's own. The repository carries the prebuilt fonts under 2D/fonts.
+source "https://raw.githubusercontent.com/googlefonts/noto-emoji/e20cbc2bbec1926686be9f9bee7d1d2cfa1fea0e/2D/fonts/NotoColorEmoji.ttf" {
+    blake3 "a502c6d53c350ea250896f7534023e86c33a51a5a275a64608674b9806b4e085"
+}
+
+source "https://raw.githubusercontent.com/googlefonts/noto-emoji/e20cbc2bbec1926686be9f9bee7d1d2cfa1fea0e/2D/fonts/LICENSE" {
+    blake3 "7074dc90f728d93e9226e8309f4df52f5db2059fd722ff6c7747c49d6689f9d7"
+}
+
+install {
+    script r#"
+        install -Dm644 "${MERE_SOURCES_DIR}/NotoColorEmoji.ttf" \
+            "${DESTDIR}/usr/share/fonts/noto-color-emoji/NotoColorEmoji.ttf"
+        install -Dm644 "${MERE_SOURCES_DIR}/LICENSE" \
+            "${DESTDIR}/usr/share/licenses/noto-color-emoji-fonts/LICENSE"
+    "#
+}
+
+package "noto-color-emoji-fonts" {
+    files "usr/share/fonts/" \
+          "usr/share/licenses/noto-color-emoji-fonts/"
+}
