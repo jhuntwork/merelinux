@@ -18,15 +18,17 @@ recorded build output archive names and SHA-256 digests. The predicate contains:
 | `workflow` | Approved workflow `name`, `sha256`, and the Swamp `runId` |
 | `validation`, `build` | `passed` for each recorded required stage |
 | `checks` | Map of policy-required check names to `passed`; empty when no extra checks are required |
-| `smoke` | `status: not-required` if permitted by policy; otherwise `status: passed`, `runner: recipe-smoke`, `archive` and `archiveSha256` matching a build subject, and `runnerSha256` and `dependencyManifestSha256` |
+| `smoke` | `status: not-required` if permitted by policy; otherwise `status: passed`, `runner: recipe-smoke`, `packages` with one `{package, archive, archiveSha256}` entry for every build subject, and `runnerSha256` and `dependencyManifestSha256` |
 | `mereSha256` | SHA-256 of the Mere binary used for validation |
 
-The smoke record names the smoked archive only. A recipe that builds several
-packages is smoked with all of them in the candidate repository, each pinned by
-the SHA-256 of its build subject, and the guest requires that any package of the
-build that the resolution used is the candidate's. Repository priority only
-breaks ties between repositories, so this check, not priority, is what keeps a
-published package from standing in for one of the build's packages.
+A smoke test covers every package the recipe builds. The guest installs all of
+them in one profile, each pinned by the SHA-256 of its build subject, runs one
+check for each, and requires that every package of the build in the resolution
+is the candidate's. Repository priority only breaks ties between repositories,
+so this check, not priority, is what keeps a published package from standing in
+for one of the build's packages. The smoke record lists each package with the
+archive it tested, and the verifier requires that list to match the subjects
+exactly.
 
 The workflow digest identifies the approved pre-delivery execution definition,
 including nested workflow definitions and pinned extension versions. Define the
@@ -58,7 +60,7 @@ python3 test/verify-recipe-attestation.py \
     --repository jhuntwork/merelinux --tree "$pr_head_tree" \
     --recipe extra/htop --arch x86_64 \
     --workflow "$approved_workflow" --workflow-sha256 "$approved_workflow_sha256" \
-    --smoke-package htop
+    --smoke-required
 ```
 
 Use `--require-check NAME` once per required extra check. Specify
@@ -85,7 +87,7 @@ with the PR number. It uses `test/recipe-attestation-policy/` from the protected
 the PR head without executing its code, and checks its affected recipes.
 The `recipe/lifecycle-evidence` commit status is scoped to the exact PR head;
 a missing evidence ref leaves it pending, never successful. A new declaration requires smoke; a declaration
-on the base branch cannot be removed or redirected through this check. A recipe
+on the base branch cannot be removed through this check. A recipe
 removal is reported separately because it has no candidate archive. The pilot
 requires x86_64 and no extra named recipe checks.
 

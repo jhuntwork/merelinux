@@ -25,11 +25,14 @@ profile=/mere/profiles/candidate/root/profile.kdl
 printf 'CANDIDATE_PROFILE_BEGIN\n'
 cat "$profile"
 printf 'CANDIDATE_PROFILE_END\n'
-expected=$(cat /candidate/expected-package)
-grep -F "    $expected requested=" "$profile" >/dev/null || {
-    printf 'Resolved profile does not contain the expected candidate: %s\n' "$expected" >&2
-    exit 1
-}
+# Every package of the build is requested, so every one must be in the
+# resolved profile with the candidate's content hash.
+while IFS= read -r expected; do
+    grep -F "    $expected requested=" "$profile" >/dev/null || {
+        printf 'Resolved profile does not contain the expected candidate: %s\n' "$expected" >&2
+        exit 1
+    }
+done < /candidate/expected-packages
 # Repository priority only breaks ties, so a package of this build could still
 # resolve to a public one with another version or release. Any package of this
 # build that the resolution used must be the candidate's, by content hash.
@@ -41,30 +44,37 @@ while read -r name hash; do
             *content-hash=\"*) used=${rest#*content-hash=\"}; used=${used%%\"*} ;;
         esac
     done < "$profile"
-    if [ -n "$used" ] && [ "$used" != "$hash" ]; then
-        printf 'Resolved profile uses a different %s than this build: %s\n' "$name" "$used" >&2
+    if [ "$used" != "$hash" ]; then
+        printf 'Resolved profile uses a different %s than this build: %s\n' "$name" "${used:-none}" >&2
         exit 1
     fi
 done < /candidate/candidate-set
 ( cd /mere/cache && sha256sum -c /candidate/archive.sha256 ) || {
-    printf 'Install did not consume the exact candidate archive\n' >&2
+    printf 'Install did not consume the exact candidate archives\n' >&2
     exit 1
 }
-set --
-while IFS= read -r arg; do
-    set -- "$@" "$arg"
-done < /candidate/argv
-[ "$#" -gt 0 ]
-seconds=$(cat /candidate/command-timeout)
-code=0
-if [ -f /candidate/stdin ]; then
-    exec < /candidate/stdin
-fi
-if [ -n "$seconds" ]; then
-    timeout -k 5 "$seconds" /bin/mere shell -p candidate -- "$@" || code=$?
-else
-    /bin/mere shell -p candidate -- "$@" || code=$?
-fi
-printf 'CANDIDATE_COMMAND_EXIT=%s\n' "$code"
-[ "$code" -eq 0 ]
+# Run every check, even after one fails, so the log reports each package.
+failed=0
+index=0
+while [ -d "/candidate/checks/$index" ]; do
+    check=/candidate/checks/$index
+    package=$(cat "$check/package")
+    seconds=$(cat "$check/timeout")
+    set --
+    while IFS= read -r arg; do
+        set -- "$@" "$arg"
+    done < "$check/argv"
+    code=0
+    if [ -f "$check/stdin" ]; then
+        timeout -k 5 "$seconds" /bin/mere shell -p candidate -- "$@" < "$check/stdin" || code=$?
+    else
+        timeout -k 5 "$seconds" /bin/mere shell -p candidate -- "$@" < /dev/null || code=$?
+    fi
+    # Start on a new line even if the check's output did not end with one.
+    printf '\nCANDIDATE_CHECK package=%s exit=%s\n' "$package" "$code"
+    [ "$code" -eq 0 ] || failed=1
+    index=$((index + 1))
+done
+[ "$index" -gt 0 ]
+[ "$failed" -eq 0 ]
 printf 'CANDIDATE_PACKAGE_SMOKE_PASS\n'

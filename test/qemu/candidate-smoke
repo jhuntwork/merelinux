@@ -1,58 +1,39 @@
 #!/bin/sh
-# Boot a disposable guest and test one signed x86_64 candidate package.
+# Boot a disposable guest, install every package of one signed x86_64
+# candidate build, and run each package's check.
 set -eu
 usage() {
-    printf 'Usage: %s ABSOLUTE_MERE NEW_ABSOLUTE_RESULTS REPO PUBLIC_KEY PACKAGE VERSION-RELEASE ARCHIVE_SHA256 [--deps REPO] [--companion PACKAGE:ARCHIVE_SHA256]... [--tool PACKAGE]... [--command-timeout SECONDS] [--stdin-file FILE] -- COMMAND [ARG ...]\n' "$0" >&2
+    printf 'Usage: %s ABSOLUTE_MERE NEW_ABSOLUTE_RESULTS REPO PUBLIC_KEY VERSION-RELEASE CHECKS_DIR [--deps REPO] [--tool PACKAGE]...\n' "$0" >&2
+    printf 'CHECKS_DIR holds one directory per package, named 0, 1, ..., each with package, archive-sha256, argv, timeout and optional stdin.\n' >&2
     exit 2
 }
-[ "$#" -ge 9 ] || usage
+[ "$#" -ge 6 ] || usage
 mere=$1
 results=$2
 repo=$3
 key=$4
-package=$5
-version_release=$6
-expected_hash=$7
-shift 7
+version_release=$5
+checks=$6
+shift 6
 fail() { printf '%s\n' "$1" >&2; exit 2; }
 deps=
-companions=
 tools=
-command_timeout=
-stdin_file=
 while [ "$#" -gt 0 ]; do
     case $1 in
         --deps) [ "$#" -ge 2 ] && [ -n "$2" ] && [ -z "$deps" ] || usage; deps=$2; shift 2 ;;
-        --companion)
-            [ "$#" -ge 2 ] && [ -n "$2" ] || usage
-            printf '%s\n' "$2" | grep -Eq '^[a-z0-9][a-z0-9._+-]*:[0-9a-f]{64}$' || fail 'Expected --companion PACKAGE:ARCHIVE_SHA256'
-            companions="$companions$2
-"
-            shift 2 ;;
         --tool)
             [ "$#" -ge 2 ] && [ -n "$2" ] || usage
             printf '%s\n' "$2" | grep -Eq '^[a-z0-9][a-z0-9._+-]*$' || fail 'Expected --tool PACKAGE'
-            [ "$2" != "$package" ] || fail 'A tool cannot be the tested package'
             printf '%s' "$tools" | grep -Fxq "$2" && fail 'Duplicate --tool'
             tools="$tools$2
 "
             shift 2 ;;
-        --command-timeout) [ "$#" -ge 2 ] && [ -n "$2" ] && [ -z "$command_timeout" ] || usage; command_timeout=$2; shift 2 ;;
-        --stdin-file) [ "$#" -ge 2 ] && [ -n "$2" ] && [ -z "$stdin_file" ] || usage; stdin_file=$2; shift 2 ;;
-        --) break ;;
         *) usage ;;
     esac
 done
-[ "$#" -ge 2 ] || usage
-shift
-# Tools are public packages added to the guest profile next to the candidate,
-# for example a shell. Only the dependency mirror can supply them.
+# Tools are public packages added to the guest profile next to the candidate
+# packages, for example a shell. Only the dependency mirror can supply them.
 [ -z "$tools" ] || [ -n "$deps" ] || fail 'Tools need --deps: the guest has no network'
-if [ -n "$command_timeout" ]; then
-    case $command_timeout in *[!0-9]*) fail 'Invalid command timeout' ;; esac
-    [ "${#command_timeout}" -le 3 ] && [ "$command_timeout" -ge 1 ] && [ "$command_timeout" -le 600 ] ||
-        fail 'Expected command timeout between 1 and 600 seconds'
-fi
 case $mere in /*) ;; *) fail 'Mere binary path must be absolute' ;; esac
 case $results in /*) ;; *) fail 'Results path must be absolute' ;; esac
 [ -x "$mere" ] || fail 'Mere binary is not executable'
@@ -60,18 +41,9 @@ case $results in /*) ;; *) fail 'Results path must be absolute' ;; esac
 for tool in readelf sha256sum grep python3; do
     command -v "$tool" >/dev/null 2>&1 || fail "Missing host utility: $tool"
 done
-case $package in ''|[!a-z0-9]*|*[!a-z0-9._+-]*) fail 'Invalid package name' ;; esac
 case $version_release in *[!A-Za-z0-9._+~:-]*) fail 'Invalid version-release' ;; esac
 printf '%s\n' "$version_release" | grep -Eq '^.+-[0-9]+$' || fail 'Expected version-release (e.g. 3.5.3-1)'
-case $expected_hash in *[!0-9a-f]*) fail 'Invalid archive SHA-256' ;; esac
-[ "${#expected_hash}" -eq 64 ] || fail 'Invalid archive SHA-256'
-# Pass exact argv as data, not as shell source. Empty arguments are valid.
-[ -n "$1" ] || fail 'Guest command must not be empty'
-newline='
-'
-for arg do
-    case $arg in *"$newline"*) fail 'Guest arguments must not contain newlines' ;; esac
-done
+[ -d "$checks" ] || fail 'Missing checks directory'
 for file in "$repo/repo.db" "$repo/repo.db.sig" "$key"; do
     [ -f "$file" ] && [ -r "$file" ] || fail "Missing readable input: $file"
 done
@@ -83,15 +55,61 @@ readelf -l "$mere" > "$work/mere.elf"
 if grep -q INTERP "$work/mere.elf"; then
     fail 'Candidate smoke test requires a static Mere binary'
 fi
-# The candidate repository carries exactly the packages this build produced:
-# the smoked package and its companions, each pinned by the caller's SHA-256.
-# Identity comes from the repository metadata; file names are built from it and
-# never parsed. A package in the metadata that the caller did not declare, or a
-# declared package that is missing, stops the run. The optional dependency
-# mirror is isolated from this repository; the guest checks the installed
-# archives and the resolved profile before running the smoke command.
-printf '%s:%s\n' "$package" "$expected_hash" > "$work/declared"
-printf '%s' "$companions" >> "$work/declared"
+# Read the checks into the guest inputs. Each check names a package of this
+# build, the SHA-256 of its archive, an exact argv passed as data (not as
+# shell source; empty arguments are valid), a timeout and an optional stdin.
+mkdir "$work/checks"
+python3 - "$checks" "$work/checks" "$tools" <<'PY' > "$work/declared"
+from pathlib import Path
+import re
+import shutil
+import sys
+
+source, target, tools = Path(sys.argv[1]), Path(sys.argv[2]), set(sys.argv[3].split())
+entries = list(source.iterdir())
+if not entries or sorted(entry.name for entry in entries) != sorted(str(index) for index in range(len(entries))):
+    raise SystemExit('Checks must be directories named 0, 1, ...')
+entries.sort(key=lambda path: int(path.name))
+seen = set()
+total = 0
+for entry in entries:
+    if not entry.is_dir() or entry.is_symlink():
+        raise SystemExit(f'Check {entry.name} is not a directory')
+    names = {path.name for path in entry.iterdir()}
+    if {'package', 'archive-sha256', 'argv', 'timeout'} - names or names - {'package', 'archive-sha256', 'argv', 'timeout', 'stdin'}:
+        raise SystemExit(f'Check {entry.name} needs package, archive-sha256, argv, timeout and optional stdin')
+    package = (entry / 'package').read_text().strip()
+    digest = (entry / 'archive-sha256').read_text().strip()
+    timeout = (entry / 'timeout').read_text().strip()
+    argv = (entry / 'argv').read_text()
+    if not re.fullmatch(r'[a-z0-9][a-z0-9._+-]*', package) or package in seen or package in tools:
+        raise SystemExit(f'Check {entry.name} has an invalid, repeated or tool package name')
+    if not re.fullmatch(r'[0-9a-f]{64}', digest):
+        raise SystemExit(f'Check {entry.name} has an invalid archive SHA-256')
+    if not re.fullmatch(r'[1-9][0-9]{0,2}', timeout) or int(timeout) > 600:
+        raise SystemExit(f'Check {entry.name} needs a timeout between 1 and 600 seconds')
+    lines = argv.split('\n')
+    if not argv.endswith('\n') or not lines[0].startswith('/') or '\r' in argv or '\0' in argv:
+        raise SystemExit(f'Check {entry.name} needs an absolute command and one argument per line')
+    if (entry / 'stdin').exists() and (not (entry / 'stdin').is_file() or (entry / 'stdin').stat().st_size > 65536):
+        raise SystemExit(f'Check {entry.name} has a stdin fixture that is not a regular file of at most 65536 bytes')
+    seen.add(package)
+    total += int(timeout)
+    shutil.copytree(entry, target / entry.name, symlinks=False)
+    print(f'{package}:{digest}')
+if total > 600:
+    raise SystemExit('The checks together may take at most 600 seconds')
+(target / 'budget').write_text(f'TOTAL {total}\n')
+PY
+command_seconds=$(sed -n 's/^TOTAL //p' "$work/checks/budget")
+rm "$work/checks/budget"
+# The candidate repository carries exactly the packages this build produced,
+# each pinned by the caller's SHA-256, and each is checked. Identity comes from
+# the repository metadata; file names are built from it and never parsed. A
+# package in the metadata without a check, or a check whose package is
+# missing, stops the run. The optional dependency mirror is isolated from this
+# repository; the guest checks the installed archives and the resolved profile
+# before running the checks.
 python3 - "$repo" "$version_release" "$work/declared" <<'PY' > "$work/candidates"
 from pathlib import Path
 import hashlib
@@ -113,13 +131,16 @@ with sqlite3.connect((repo / 'repo.db').resolve().as_uri() + '?mode=ro&immutable
         'SELECT name, version, release, archive_hash, content_hash FROM packages WHERE arch=?',
         ('x86_64',),
     ).fetchall()
+    others = db.execute('SELECT count(*) FROM packages WHERE arch IS NOT ?', ('x86_64',)).fetchone()[0]
+if others:
+    raise SystemExit('Candidate repository has packages for another architecture; they cannot be checked')
 found = {row[0] for row in rows}
 if len(found) != len(rows):
     raise SystemExit('Signed repository metadata lists a package more than once')
 if found - declared.keys():
-    raise SystemExit('Candidate repository has undeclared packages: ' + ', '.join(sorted(found - declared.keys())))
+    raise SystemExit('Candidate repository has packages without a check: ' + ', '.join(sorted(found - declared.keys())))
 if declared.keys() - found:
-    raise SystemExit('Candidate repository lacks declared packages: ' + ', '.join(sorted(declared.keys() - found)))
+    raise SystemExit('Candidate repository lacks checked packages: ' + ', '.join(sorted(declared.keys() - found)))
 for name, row_version, row_release, archive_hash, content_hash in sorted(rows):
     if (row_version, str(row_release)) != (version, str(int(release))):
         raise SystemExit(f'{name} is {row_version}-{row_release}, expected {version_release}')
@@ -131,21 +152,24 @@ for name, row_version, row_release, archive_hash, content_hash in sorted(rows):
         raise SystemExit(f'Missing candidate archive: {file_name}')
     if hashlib.sha256(archive.read_bytes()).hexdigest() != declared[name]:
         raise SystemExit(f'Candidate archive SHA-256 mismatch: {name}')
-    print(name, file_name, content_hash)
+    print(name, file_name, content_hash, declared[name])
 PY
 mkdir -p "$work/repo/packages"
 : > "$work/archive-names"
 : > "$work/candidate-set"
-while read -r name file_name content_hash; do
+: > "$work/archive.sha256"
+: > "$work/expected-packages"
+while read -r name file_name content_hash archive_hash; do
     cp "$repo/packages/$file_name" "$work/repo/packages/"
     printf '%s\n' "$file_name" >> "$work/archive-names"
     printf '%s %s\n' "$name" "$content_hash" >> "$work/candidate-set"
-    if [ "$name" = "$package" ]; then
-        archive_name=$file_name
-        package_content_hash=$content_hash
-    fi
+    printf '%s  packages/%s\n' "$archive_hash" "$file_name" >> "$work/archive.sha256"
+    # The archive hash and the store content hash are distinct. The content
+    # hash comes from the staged metadata; Mere verifies its signature in the
+    # guest.
+    printf 'package "%s" version="%s" release=%s content-hash="%s"\n' \
+        "$name" "${version_release%-*}" "${version_release##*-}" "$content_hash" >> "$work/expected-packages"
 done < "$work/candidates"
-[ -n "${archive_name:-}" ] || fail 'No candidate archive matches the requested identity'
 cp "$repo/repo.db" "$repo/repo.db.sig" "$work/repo/"
 cp "$key" "$work/candidate.pub"
 # The current Mere Ed25519 public-key file is a 16-byte header plus a 32-byte
@@ -153,25 +177,19 @@ cp "$key" "$work/candidate.pub"
 # those before copying anything into the guest or the retained results.
 [ "$(wc -c < "$work/candidate.pub")" -eq 48 ] || fail 'Expected a Mere Ed25519 public-key file'
 ( cd "$work/repo" && sha256sum repo.db repo.db.sig packages/*.pkg.tar.zst ) > "$work/repo.sha256"
-printf '%s  packages/%s\n' "$expected_hash" "$archive_name" > "$work/archive.sha256"
 ( cd "$work/repo" && sha256sum -c "$work/archive.sha256" ) || fail 'Candidate archive SHA-256 mismatch'
-# The archive hash and the store content hash are distinct. The content hash
-# comes from the staged metadata; Mere verifies its signature in the guest.
-printf 'package "%s" version="%s" release=%s content-hash="%s"\n' \
-    "$package" "${version_release%-*}" "${version_release##*-}" "$package_content_hash" > "$work/expected-package"
+# One profile holds every package of the build, each pinned by content hash,
+# so the packages are installed and checked together as users install them.
 {
-    printf 'profile {\n    %s\n' "$(cat "$work/expected-package")"
+    printf 'profile {\n'
+    while IFS= read -r line; do
+        printf '    %s\n' "$line"
+    done < "$work/expected-packages"
     printf '%s' "$tools" | while IFS= read -r tool; do
         printf '    package "%s"\n' "$tool"
     done
     printf '}\n'
 } > "$work/profile.kdl"
-printf '%s\n' "$archive_name" > "$work/archive-name"
-printf '%s\n' "$command_timeout" > "$work/command-timeout"
-if [ -n "$stdin_file" ]; then
-    [ -f "$stdin_file" ] && [ "$(wc -c < "$stdin_file")" -le 65536 ] || fail 'Expected a regular stdin fixture of at most 65536 bytes'
-    cp "$stdin_file" "$work/stdin"
-fi
 if [ -n "$deps" ]; then
     for file in "$deps/repo.db" "$deps/repo.db.sig"; do
         [ -f "$file" ] && [ -r "$file" ] || fail "Missing readable dependency input: $file"
@@ -193,10 +211,16 @@ fingerprint=${fingerprint_output##*: }
 case $fingerprint in *[!0-9a-f]*) fail 'Invalid repository public key fingerprint' ;; esac
 [ "${#fingerprint}" -eq 64 ] || fail 'Invalid repository public key fingerprint'
 printf 'repo "local" {\n    url "file:///candidate/repo"\n    priority 0\n    trusted-fingerprints "%s"\n}\n' "$fingerprint" > "$work/config.kdl"
-printf '%s\n' "$@" > "$work/argv"
 MERE_CANDIDATE_INPUTS=$work
 MERE_GUEST_TESTS=0 MERE_BOOT_TESTS=0 MERE_CA_SCENARIO=
-export MERE_CANDIDATE_INPUTS MERE_GUEST_TESTS MERE_BOOT_TESTS MERE_CA_SCENARIO
+# Boot, install and power-off take about a minute under TCG; the checks add
+# their declared time. A caller may give the guest more, never less.
+guest_seconds=$((180 + command_seconds))
+if [ "${QEMU_TIMEOUT:-0}" -gt "$guest_seconds" ] 2>/dev/null; then
+    guest_seconds=$QEMU_TIMEOUT
+fi
+QEMU_TIMEOUT=$guest_seconds
+export MERE_CANDIDATE_INPUTS MERE_GUEST_TESTS MERE_BOOT_TESTS MERE_CA_SCENARIO QEMU_TIMEOUT
 script_dir=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 # mke2fs preserves staged ownership. Map the invoking user to guest UID 0
 # so setuid programs in the guest (including BusyBox) retain the right owner.

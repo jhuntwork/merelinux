@@ -46,8 +46,6 @@ def require_digest(value, pattern, label):
 def verify(args):
     require_digest(args.tree, GIT_OID, 'expected Git tree')
     require_digest(args.workflow_sha256, SHA256, 'expected workflow digest')
-    if args.smoke_package is not None:
-        require_digest(args.smoke_package, PACKAGE, 'expected smoke package')
     # Parse the same bytes Cosign verified, not a second read of a mutable file.
     statement_bytes = read_bounded(args.statement)
     bundle_bytes = read_bounded(args.bundle)
@@ -105,17 +103,34 @@ def verify(args):
         archives[archive] = digest
 
     smoke = pred['smoke']
-    if args.smoke_package is None:
+    if not args.smoke_required:
         if smoke != {'status': 'not-required'}:
             raise ValueError('Expected explicit not-required smoke evidence')
     else:
-        exact_fields(smoke, 'status runner archive archiveSha256 runnerSha256 dependencyManifestSha256', 'smoke')
+        exact_fields(smoke, 'status runner packages runnerSha256 dependencyManifestSha256', 'smoke')
         if smoke['status'] != 'passed' or smoke['runner'] != 'recipe-smoke':
             raise ValueError('Required installed-package smoke test did not pass')
-        archive = smoke['archive']
-        if (not isinstance(archive, str) or not re.fullmatch(re.escape(args.smoke_package) + suffix, archive)
-                or archive not in archives or archives[archive] != smoke['archiveSha256']):
-            raise ValueError('Smoke did not test the required build output')
+        # The smoke test must have installed and checked every build output:
+        # each subject once, under the package name the archive is built from.
+        # One build gives every archive the same version, release and arch,
+        # so stripping each package name must leave the same remainder. A
+        # name cannot be moved to a sibling whose name extends it.
+        tested = smoke['packages']
+        if not isinstance(tested, list):
+            raise ValueError('Smoke did not test every build output')
+        names, smoked, builds = set(), set(), set()
+        for item in tested:
+            exact_fields(item, 'package archive archiveSha256', 'smoked package')
+            package, archive = item['package'], item['archive']
+            if (not isinstance(package, str) or not PACKAGE.fullmatch(package) or package in names
+                    or not isinstance(archive, str) or not re.fullmatch(re.escape(package) + suffix, archive)
+                    or archive not in archives or archive in smoked or archives[archive] != item['archiveSha256']):
+                raise ValueError('Smoke did not test every build output')
+            names.add(package)
+            smoked.add(archive)
+            builds.add(archive[len(package):-len('-' + '0' * 64 + '.pkg.tar.zst')])
+        if smoked != set(archives) or len(builds) != 1:
+            raise ValueError('Smoke did not test every build output')
         for key in ('runnerSha256', 'dependencyManifestSha256'):
             require_digest(smoke[key], SHA256, key)
     return {'tree': args.tree, 'recipe': args.recipe, 'arch': args.arch,
@@ -134,7 +149,8 @@ def main():
     parser.add_argument('--arch', choices=['x86_64', 'aarch64'], required=True)
     parser.add_argument('--require-check', action='append', default=[])
     smoke = parser.add_mutually_exclusive_group(required=True)
-    smoke.add_argument('--smoke-package', help='require a passing smoke test of this build output')
+    smoke.add_argument('--smoke-required', action='store_true',
+                       help='require a passing smoke test of every build output')
     smoke.add_argument('--no-smoke-required', action='store_true', help='policy permits no smoke test')
     try:
         result = verify(parser.parse_args())

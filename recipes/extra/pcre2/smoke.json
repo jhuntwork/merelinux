@@ -1,11 +1,24 @@
 {
-  "package": "pcre2",
-  "argv": [
-    "/usr/bin/pcre2grep",
-    "-u",
-    "-n",
-    "^(?<word>\\p{Lu}\\p{Ll}+) (?<year>\\d{4})-(?<month>\\d{2})$"
-  ],
-  "timeoutSeconds": 10,
-  "stdin": "Mere 2026-12\n"
+  "checks": [
+    {
+      "package": "pcre2",
+      "argv": [
+        "/usr/bin/pcre2grep",
+        "-u",
+        "-n",
+        "^(?<word>\\p{Lu}\\p{Ll}+) (?<year>\\d{4})-(?<month>\\d{2})$"
+      ],
+      "timeoutSeconds": 10,
+      "stdin": "Mere 2026-12\n"
+    },
+    {
+      "package": "pcre2-dev",
+      "argv": [
+        "/bin/sh",
+        "-ec",
+        "v=$(pcre2-config --version); test \"$(pcre2-config --libs8)\" = \"-lpcre2-8\"; grep -q \"^Version: $v$\" /usr/lib/pkgconfig/libpcre2-8.pc; grep -q \"define PCRE2_MAJOR *${v%%.*}$\" /usr/include/pcre2.h; for l in 8 16 32 posix; do test \"$(head -c 8 /usr/lib/libpcre2-$l.a)\" = \"!<arch>\"; done"
+      ],
+      "timeoutSeconds": 20
+    }
+  ]
 }

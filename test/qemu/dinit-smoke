@@ -136,12 +136,10 @@ elif [ -n "${MERE_CANDIDATE_INPUTS:-}" ]; then
             "$results/inputs/config.kdl" >> "$root/candidate/config.kdl"
         cp "$root/candidate/deps.sha256" "$results/inputs/candidate/"
     fi
-    for file in archive-name archive-names archive.sha256 argv candidate-set candidate.pub command-timeout config.kdl expected-package mere.elf profile.kdl repo.sha256; do
+    for file in archive-names archive.sha256 candidate-set candidate.pub config.kdl expected-packages mere.elf profile.kdl repo.sha256; do
         cp "$root/candidate/$file" "$results/inputs/candidate/"
     done
-    if [ -f "$root/candidate/stdin" ]; then
-        cp "$root/candidate/stdin" "$results/inputs/candidate/"
-    fi
+    cp -R "$root/candidate/checks" "$results/inputs/candidate/"
     sha256sum < "$kernel" > "$results/inputs/kernel.sha256"
     "$qemu" --version > "$results/inputs/qemu.version"
 fi

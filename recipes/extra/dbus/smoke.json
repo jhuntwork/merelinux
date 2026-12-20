@@ -1,5 +1,34 @@
 {
-  "package": "dbus",
-  "argv": ["/usr/bin/dbus-daemon", "--version"],
-  "timeoutSeconds": 10
+  "tools": [
+    "busybox",
+    "pkgconf"
+  ],
+  "checks": [
+    {
+      "package": "dbus",
+      "argv": [
+        "/usr/bin/dbus-daemon",
+        "--version"
+      ],
+      "timeoutSeconds": 10
+    },
+    {
+      "package": "libdbus",
+      "argv": [
+        "/bin/sh",
+        "-ec",
+        "ldd /usr/lib/libdbus-1.so.3 > /dev/null"
+      ],
+      "timeoutSeconds": 20
+    },
+    {
+      "package": "libdbus-dev",
+      "argv": [
+        "/bin/sh",
+        "-ec",
+        "test \"$(pkg-config --modversion dbus-1)\" = \"$(dbus-daemon --version | sed -n \"1s/.* //p\")\"; test -f /usr/include/dbus-1.0/dbus/dbus.h; test -f /usr/lib/dbus-1.0/include/dbus/dbus-arch-deps.h; test \"$(head -c 8 /usr/lib/libdbus-1.a)\" = \"!<arch>\""
+      ],
+      "timeoutSeconds": 20
+    }
+  ]
 }
