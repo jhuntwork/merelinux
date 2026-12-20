@@ -1,0 +1,30 @@
+{
+  "_type": "https://in-toto.io/Statement/v1",
+  "predicateType": "https://merelinux.org/attestation/recipe-lifecycle/v1",
+  "subject": [
+    {
+      "name": "firefox-162.0.1-1-x86_64-516bcbd2d51d708ef0d367212626331363066bfba1bbf896543c029883ebab92.pkg.tar.zst",
+      "digest": {
+        "sha256": "4a6d8534319abc27715e972a7373836ae09ca105f2b3bbdd8b77443993b72bc8"
+      }
+    }
+  ],
+  "predicate": {
+    "repository": "jhuntwork/merelinux",
+    "tree": "8a86a10982b21d963c596ce124b4e8a8bf72a50b",
+    "recipe": "desktop/firefox",
+    "arch": "x86_64",
+    "workflow": {
+      "name": "@jeremy/mere-dev/recipe-candidate-validation",
+      "sha256": "193eb3651d8ecdfb1eb3793da9f73fad1dee111f6d3bbc084d41d2172eb3006f",
+      "runId": "693885eb-f99e-45a2-b938-2eb0a4e9835f"
+    },
+    "validation": "passed",
+    "build": "passed",
+    "checks": {},
+    "smoke": {
+      "status": "not-required"
+    },
+    "mereSha256": "370680d814e6c28cf936341a28b75254c70fb49452b5379b1b8fd72bde72c588"
+  }
+}
