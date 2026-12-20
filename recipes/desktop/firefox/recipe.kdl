@@ -1,6 +1,6 @@
 recipe {
     name "firefox"
-    version "160.0.1"
+    version "162.0.1"
     release 1
     description "The Firefox web browser"
     url "https://www.mozilla.org"
@@ -51,7 +51,7 @@ recipe {
 }
 
 source "https://archive.mozilla.org/pub/firefox/releases/${recipe.version}/source/firefox-${recipe.version}.source.tar.xz" {
-    blake3 "2c03e17b37a6a8d2e9b5e80cb1213effbe928bf6cf06578334d01437e95c3bd6"
+    blake3 "650af700dfdb2767ceec0a0275fb30e5706789b54959a92b02aceb2aa4873aa9"
 }
 
 source "firefox.desktop" {
@@ -84,6 +84,15 @@ prepare {
         sed -i '/Firefox does not support linking statically/s@die.*@return True@' \
             build/moz.configure/toolchain.configure \
             build/moz.configure/flags.configure
+
+        # BufferSurface.cpp calls GdkIsWaylandDisplay() without including
+        # the header that declares it
+        sed -i '/^#include "BufferSurface.h"/a #include "WidgetUtilsGtk.h"' \
+            widget/gtk/BufferSurface.cpp
+
+        # NSS links -lgcc into libssl on Linux, and mere ships compiler-rt
+        # rather than libgcc
+        sed -i '/-lgcc/d' security/nss/lib/mozpkix/mozpkix.gyp
     "#
 }
 
