@@ -1,7 +1,7 @@
 recipe {
     name "openssl"
     version "4.1.1"
-    release 1
+    release 2
     description "a toolkit for the TLS and SSL protocols"
     url "https://www.openssl.org"
     licenses "BSD"
@@ -46,6 +46,13 @@ build {
 install {
     script r#"
         make DESTDIR="${DESTDIR}" install
+        # openssl-dev ships the unversioned names and libssl-4 the libraries.
+        # A symlink to a library in another package does not resolve once
+        # installed, so these are linker scripts that name the soname.
+        for lib in libssl libcrypto; do
+            rm "${DESTDIR}/usr/lib/${lib}.so"
+            printf 'INPUT(%s.so.4)\n' "${lib}" > "${DESTDIR}/usr/lib/${lib}.so"
+        done
     "#
 }
 
