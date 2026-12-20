@@ -16,27 +16,37 @@ TREE = 'a' * 40
 REPO = 'jhuntwork/merelinux'
 WORKFLOW = '@jeremy/mere-dev/recipe-candidate-validation'
 ARCHIVE = f'htop-3.5.3-1-x86_64-{"b" * 64}.pkg.tar.zst'
+# A package whose name extends another's, as pcre2-dev extends pcre2.
+DEV = f'htop-dev-3.5.3-1-x86_64-{"a" * 64}.pkg.tar.zst'
 
 
 def fixture():
     return {
         '_type': 'https://in-toto.io/Statement/v1',
         'predicateType': 'https://merelinux.org/attestation/recipe-lifecycle/v1',
-        'subject': [{
-            'name': ARCHIVE,
-            'digest': {'sha256': 'c' * 64},
-        }],
+        'subject': [
+            {'name': ARCHIVE, 'digest': {'sha256': 'c' * 64}},
+            {'name': DEV, 'digest': {'sha256': '1' * 64}},
+        ],
         'predicate': {
             'repository': REPO, 'tree': TREE, 'recipe': 'extra/htop',
             'arch': 'x86_64', 'mereSha256': 'd' * 64,
             'workflow': {'name': WORKFLOW, 'sha256': 'f' * 64,
                          'runId': '12345678-1234-1234-1234-123456789abc'},
             'validation': 'passed', 'build': 'passed', 'checks': {'recipe-check': 'passed'},
-            'smoke': {'status': 'passed', 'runner': 'recipe-smoke', 'archive': ARCHIVE,
-                      'archiveSha256': 'c' * 64, 'runnerSha256': 'd' * 64,
-                      'dependencyManifestSha256': 'e' * 64},
+            'smoke': {'status': 'passed', 'runner': 'recipe-smoke',
+                      'packages': [
+                          {'package': 'htop', 'archive': ARCHIVE, 'archiveSha256': 'c' * 64},
+                          {'package': 'htop-dev', 'archive': DEV, 'archiveSha256': '1' * 64},
+                      ],
+                      'runnerSha256': 'd' * 64, 'dependencyManifestSha256': 'e' * 64},
         },
     }
+
+
+def smoked(*indices):
+    every = fixture()['predicate']['smoke']['packages']
+    return [copy.deepcopy(every[index]) for index in indices]
 
 
 class AttestationTest(unittest.TestCase):
@@ -67,7 +77,7 @@ class AttestationTest(unittest.TestCase):
             '--repository', REPO, '--tree', tree, '--recipe', 'extra/htop',
             '--arch', 'x86_64', '--workflow', WORKFLOW, '--workflow-sha256', workflow_sha256,
             '--require-check', 'recipe-check',
-            *(['--smoke-package', 'htop'] if smoke else ['--no-smoke-required']),
+            '--smoke-required' if smoke else '--no-smoke-required',
         ], text=True, capture_output=True, timeout=35)
 
     def test_signature_and_tree(self):
@@ -99,7 +109,25 @@ class AttestationTest(unittest.TestCase):
             ('checks', {}, 'required checks'),
             ('checks', {'recipe-check': 'skipped'}, 'did not pass'),
             ('smoke', {**fixture()['predicate']['smoke'], 'status': 'skipped'}, 'did not pass'),
-            ('smoke', {**fixture()['predicate']['smoke'], 'archiveSha256': '0' * 64}, 'required build output'),
+            ('smoke', {**fixture()['predicate']['smoke'], 'packages': smoked(0)}, 'every build output'),
+            ('smoke', {**fixture()['predicate']['smoke'], 'packages': smoked(1)}, 'every build output'),
+            ('smoke', {**fixture()['predicate']['smoke'], 'packages': smoked(0, 0)}, 'every build output'),
+            ('smoke', {**fixture()['predicate']['smoke'], 'packages': [
+                {**smoked(0)[0], 'archiveSha256': '0' * 64}, smoked(1)[0]]}, 'every build output'),
+            ('smoke', {**fixture()['predicate']['smoke'], 'packages': [
+                {**smoked(1)[0], 'package': 'htop'}, smoked(0)[0]]}, 'every build output'),
+            ('smoke', {**fixture()['predicate']['smoke'], 'packages': [
+                {**smoked(0)[0], 'package': 'htop-dev'}, {**smoked(1)[0], 'package': 'htop'}]},
+             'every build output'),
+            ('smoke', {**fixture()['predicate']['smoke'], 'packages': [
+                {**smoked(0)[0], 'extra': 1}, smoked(1)[0]]}, 'smoked package'),
+            # Names moved between siblings, each still a prefix of its archive.
+            ('smoke', {**fixture()['predicate']['smoke'], 'packages': [
+                {**smoked(1)[0], 'package': 'htop'}, {**smoked(0)[0], 'package': 'htop-3.5.3'}]},
+             'every build output'),
+            ('smoke', {'status': 'passed', 'runner': 'recipe-smoke', 'archive': ARCHIVE,
+                       'archiveSha256': 'c' * 64, 'runnerSha256': 'd' * 64,
+                       'dependencyManifestSha256': 'e' * 64}, 'Invalid fields in smoke'),
         ]
         for field, value, error in cases:
             with self.subTest(field=field):

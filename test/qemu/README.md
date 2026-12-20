@@ -185,7 +185,30 @@ Mere shell/build behavior, not production service integration or bootloader setu
 
 ## Recipe-local installed-package smoke tests
 
-A recipe may opt in by placing `smoke.json` beside `recipe.kdl`. For example:
+A recipe may opt in by placing `smoke.json` beside `recipe.kdl`. The test
+installs every package the recipe builds and runs one check for each, so the
+declaration has a check for every package:
+
+```json
+{
+  "tools": ["busybox"],
+  "checks": [
+    {
+      "package": "pcre2",
+      "argv": ["/usr/bin/pcre2grep", "-u", "-n", "^\\p{Lu}\\p{Ll}+ \\d{4}$"],
+      "stdin": "Mere 2026\n",
+      "timeoutSeconds": 10
+    },
+    {
+      "package": "pcre2-dev",
+      "argv": ["/bin/sh", "-ec", "test \"$(pcre2-config --libs8)\" = -lpcre2-8"],
+      "timeoutSeconds": 20
+    }
+  ]
+}
+```
+
+A recipe that builds one package may write its one check at the top level:
 
 ```json
 {
@@ -195,18 +218,19 @@ A recipe may opt in by placing `smoke.json` beside `recipe.kdl`. For example:
 }
 ```
 
-`package` names one built output. `argv` starts with an absolute executable
-path and is passed literally, without a shell. Optional `stdin` supplies a
-UTF-8 fixture of at most 64 KiB to the command. Optional `tools` lists one to
-eight other public packages, for example `busybox` for `/bin/sh`, that are
-added to the guest profile next to the candidate. The guest profile holds only
-the candidate and its dependencies, so a test that needs a shell or any other
-program the candidate does not depend on declares it there. Tools come from the
-public dependency snapshot, so the test needs `--deps`. `timeoutSeconds` bounds the
-command inside the guest (1–600 seconds); `QEMU_TIMEOUT` separately bounds the
-whole boot and test. A command must return nonzero on failure. The `htop` check
-exercises installed binary startup; Python's check imports native modules and
-exercises SQLite and zlib. System scenarios such as packaged D-Bus startup
+Each check names a package, and the checks must name exactly the recipe's
+`package` blocks, each once. `argv` starts with an absolute executable path and
+is passed literally, without a shell. Optional `stdin` supplies a UTF-8
+fixture of at most 64 KiB to the command. A check must return nonzero on
+failure. Check what the package is for: run a program, load a shared library
+(`ldd` is part of musl), or, for a `-dev` package, compare its pkg-config
+metadata, headers and `*-config` script with the installed version and confirm
+its static libraries are archives. Optional `tools` lists one to eight public
+packages, for example `busybox` for `/bin/sh` or `pkgconf` for `pkg-config`,
+that are added to the guest profile; a tool cannot be a package of the recipe.
+Tools come from the public dependency snapshot, so the test needs `--deps`.
+`timeoutSeconds` bounds one check (1–600 seconds), and the checks together may
+take at most 600 seconds. System scenarios such as packaged D-Bus startup
 belong in the separate boot suite below.
 
 Pull request validation checks a declaration when `smoke.json` or its adjacent
@@ -214,66 +238,59 @@ Pull request validation checks a declaration when `smoke.json` or its adjacent
 This validates the declaration only; it does not build packages or boot QEMU.
 
 ```sh
-python3 test/qemu/recipe-smoke validate recipes/extra/htop
+python3 test/qemu/recipe-smoke validate recipes/extra/pcre2
 python3 test/qemu/recipe-smoke run \
     /absolute/path/to/static/mere /absolute/new/candidate-results \
     /path/to/signed/local/repo /path/to/signing-public-key.pub \
-    recipes/extra/htop 3.5.3-1 "$archive_sha256"
+    recipes/extra/pcre2 10.50-1 \
+    --package "pcre2:$pcre2_sha256" --package "pcre2-dev:$pcre2_dev_sha256"
 ```
 
-For a candidate with runtime dependencies, such as `recipes/core/python`, add
-`--deps /path/to/public-snapshot`. The directory contains `repo.db`,
+Give `--package PACKAGE:ARCHIVE_SHA256` once for every package the recipe
+built. For packages with runtime dependencies, such as `recipes/core/python`,
+add `--deps /path/to/public-snapshot`. The directory contains `repo.db`,
 `repo.db.sig`, and a `packages/` directory with the required archives from that
 signed public repository snapshot. Include only the archives needed by the
 probe; the guest cannot fetch missing dependencies. The dependency snapshot
-uses the same public repository key as boot preparation. The test resolves one
-candidate output and its runtime dependencies, not an entire release set.
+uses the same public repository key as boot preparation. The test resolves the
+build's packages and their runtime dependencies, not an entire release set.
 
-### Testing an ad hoc command
+The runner accepts the signed local development repository from `mere dev
+import` (`repo.db`, `repo.db.sig`, and `packages/`), its public key, the build's
+exact `version-release`, and the lowercase SHA-256 of each x86_64 archive. No
+private key is needed. It reads package identity from the signed `repo.db` and
+builds archive names from it; it does not parse file names. The repository
+must hold exactly the checked packages: an unchecked package, a missing one, a
+package for another architecture, or a different `version-release` stops the
+run. The launcher hashes every archive and copies them all. Mere verifies
+repository signatures and realizes one fresh profile that requests every
+package of the build, each pinned to its store content hash. Repository
+priority only breaks ties, so a package of the same build could otherwise
+resolve to a public one with a different version. Before running the checks,
+the guest requires each package of this build in the resolved profile with the
+candidate's content hash, and requires that each archive was installed from the
+staged copy. An archive already in the boot guest's cache is not accepted as
+evidence of a candidate install.
 
-Use the same runner without a declaration:
-
-```sh
-sh test/qemu/candidate-smoke \
-    /absolute/path/to/static/mere /absolute/new/candidate-results \
-    /path/to/signed/local/repo /path/to/signing-public-key.pub \
-    htop 3.5.3-1 "$archive_sha256" --command-timeout 10 -- /usr/bin/htop --version
-```
-
-Both forms accept the signed local development repository from `mere dev import`
-(`repo.db`, `repo.db.sig`, and `packages/`), its public key, the candidate's exact
-`version-release`, and the lowercase SHA-256 of its x86_64 archive. No private
-key is needed. `mere dev import` stores every package a recipe built, so a
-recipe whose packages depend on each other, such as `dbus` and `libdbus`, needs
-the others too. Pass each with `--companion PACKAGE:ARCHIVE_SHA256`.
-
-The launcher reads package identity from the signed `repo.db` and builds archive
-names from it; it does not parse file names. The repository must hold exactly
-the declared packages: an undeclared package, a missing one, or a different
-`version-release` stops the run. The launcher hashes every archive and copies
-them all. Mere verifies repository signatures and realizes a fresh profile
-pinned to the smoked package's store content hash. Repository priority only
-breaks ties, so a package of the same build could otherwise resolve to a public
-one with a different version. Before running the command, the guest checks that
-every package of this build that the resolution used has the candidate's
-content hash, and that the smoked archive was installed from the staged copy. An
-archive already in the boot guest's cache is not accepted as evidence of a
-candidate install.
+The guest runs every check, even after one fails, and prints
+`CANDIDATE_CHECK package=NAME exit=CODE` for each. It prints
+`CANDIDATE_PACKAGE_SMOKE_PASS` only when every check exited 0.
 
 The x86_64 runner uses the disk-backed boot tools, Python 3, `readelf`, a static
-Mere binary (tested with 0.25.0), and, when not root, `unshare` (or `bwrap`
+Mere binary (tested with 0.29.0), and, when not root, `unshare` (or `bwrap`
 when there is no `unshare`) with unprivileged user namespaces. Host
 preparation may use the network; the guest has no
 network device. No host mounts, KVM, or loop devices are required. Increase
-`QEMU_DISK_SIZE` for larger candidates or dependency mirrors. The guest probe
-may run for up to 600 seconds; `QEMU_TIMEOUT` is the real limit. Installing a
+`QEMU_DISK_SIZE` for larger candidates or dependency mirrors. The runner gives
+the guest 180 seconds for boot, installation and power-off plus the checks'
+declared time; a larger `QEMU_TIMEOUT` raises that limit. Installing a
 candidate with large dependencies, such as Python and Perl, takes longer than
 dinit's default start timeout of 60 seconds under emulation.
 
 Results include `setup.log`, `serial.log`, the resolved profile when available,
-and `inputs/` with boot identities, archive and repository hashes, exact argv,
-and the declaration for a recipe-local run. The serial log records the command
-exit status. Success requires `CANDIDATE_PACKAGE_SMOKE_PASS` and a clean guest
+and `inputs/` with boot identities, archive and repository hashes, each check's
+exact argv, and the declaration. The serial log records each check's exit
+status. Success requires `CANDIDATE_PACKAGE_SMOKE_PASS` and a clean guest
 power-off.
 
 ## CA bundle upgrade regression

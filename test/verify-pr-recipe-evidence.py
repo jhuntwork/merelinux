@@ -38,15 +38,22 @@ def blob(revision, path, optional=False):
     return git('cat-file', 'blob', oid).stdout
 
 
-def smoke_package(revision, recipe):
+def smoke_packages(revision, recipe):
+    """The packages a recipe's smoke test checks, or None without a declaration.
+
+    A declaration checks every package the recipe builds, either as a list of
+    checks or, for one package, as a single top-level check.
+    """
     data = blob(revision, f'recipes/{recipe}/smoke.json', optional=True)
     if data is None:
         return None
     spec = json.loads(data)
-    package = spec.get('package') if isinstance(spec, dict) else None
-    if not isinstance(package, str) or not re.fullmatch(r'[a-z0-9][a-z0-9._+-]*', package):
+    checks = spec.get('checks', [spec]) if isinstance(spec, dict) else None
+    packages = [check.get('package') if isinstance(check, dict) else None for check in checks or []]
+    if not packages or any(not isinstance(package, str) or not re.fullmatch(r'[a-z0-9][a-z0-9._+-]*', package)
+                           for package in packages):
         raise ValueError(f'Invalid package in recipes/{recipe}/smoke.json')
-    return package
+    return set(packages)
 
 
 def candidate_recipes(base, head):
@@ -84,11 +91,19 @@ def verify(args):
             continue
         if not re.fullmatch(rb'100(?:644|755) blob [0-9a-f]{40}\t[^\x00]+\x00', recipe_entry):
             raise ValueError(f'{recipe}: recipe.kdl is not a regular file')
-        base_package = smoke_package(args.base, recipe)
-        head_package = smoke_package(args.head, recipe)
-        if base_package is not None and head_package != base_package:
-            raise ValueError(f'{recipe}: protected base requires smoke of {base_package}; cannot remove or change it in this check')
-        package = base_package or head_package
+        base_packages = smoke_packages(args.base, recipe)
+        head_packages = smoke_packages(args.head, recipe)
+        if base_packages is not None and head_packages is None:
+            raise ValueError(f'{recipe}: protected base requires a smoke test; cannot remove it in this check')
+        # The signed evidence shows that every package the head builds was
+        # checked. A package the base checks cannot lose its check here, even
+        # by removing the package from the recipe.
+        if base_packages is not None:
+            dropped = sorted(base_packages - head_packages)
+            if dropped:
+                raise ValueError(f'{recipe}: protected base checks {", ".join(dropped)}; '
+                                 'cannot drop that coverage in this check')
+        smoke = base_packages is not None or head_packages is not None
         arch = policy['architecture']
         if arch != 'x86_64':
             raise ValueError('Pilot policy supports only x86_64')
@@ -116,7 +131,7 @@ def verify(args):
                        '--repository', policy['repository'], '--tree', head_tree,
                        '--recipe', recipe, '--arch', arch,
                        '--workflow', policy['workflow'], '--workflow-sha256', policy['workflowSha256']]
-            command += ['--smoke-package', package] if package else ['--no-smoke-required']
+            command += ['--smoke-required'] if smoke else ['--no-smoke-required']
             subprocess.run(command, check=True, timeout=45)
     if missing:
         raise MissingEvidence(f'Awaiting trusted evidence for {", ".join(missing)} at tree {head_tree}')

@@ -1,12 +1,35 @@
 {
-  "package": "openssl",
   "tools": [
-    "busybox"
+    "busybox",
+    "pkgconf"
   ],
-  "argv": [
-    "/bin/sh",
-    "-ec",
-    "d=$(mktemp -d); cd \"$d\"; o=/usr/bin/openssl; printf '[req]\\ndistinguished_name=dn\\nprompt=no\\n[dn]\\nCN=smoke\\n' > c.cnf; export OPENSSL_CONF=\"$d/c.cnf\"; $o version | grep -q '^OpenSSL [0-9]'; test \"$(printf abc | $o dgst -sha256 -r | cut -d' ' -f1)\" = ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad; printf secret > p; $o enc -aes-256-cbc -pbkdf2 -pass pass:x -in p -out e; test \"$($o enc -d -aes-256-cbc -pbkdf2 -pass pass:x -in e)\" = secret; $o req -x509 -newkey ec -pkeyopt ec_paramgen_curve:prime256v1 -nodes -keyout k.pem -out c.pem -days 1; $o verify -CAfile c.pem c.pem | grep -q ': OK'; $o x509 -in c.pem -noout -subject | grep -q 'CN *= *smoke'; $o ciphers -s -tls1_3 | grep -q TLS_AES_256_GCM_SHA384"
-  ],
-  "timeoutSeconds": 120
+  "checks": [
+    {
+      "package": "openssl",
+      "argv": [
+        "/bin/sh",
+        "-ec",
+        "d=$(mktemp -d); cd \"$d\"; o=/usr/bin/openssl; printf '[req]\\ndistinguished_name=dn\\nprompt=no\\n[dn]\\nCN=smoke\\n' > c.cnf; export OPENSSL_CONF=\"$d/c.cnf\"; $o version | grep -q '^OpenSSL [0-9]'; test \"$(printf abc | $o dgst -sha256 -r | cut -d' ' -f1)\" = ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad; printf secret > p; $o enc -aes-256-cbc -pbkdf2 -pass pass:x -in p -out e; test \"$($o enc -d -aes-256-cbc -pbkdf2 -pass pass:x -in e)\" = secret; $o req -x509 -newkey ec -pkeyopt ec_paramgen_curve:prime256v1 -nodes -keyout k.pem -out c.pem -days 1; $o verify -CAfile c.pem c.pem | grep -q ': OK'; $o x509 -in c.pem -noout -subject | grep -q 'CN *= *smoke'; $o ciphers -s -tls1_3 | grep -q TLS_AES_256_GCM_SHA384"
+      ],
+      "timeoutSeconds": 120
+    },
+    {
+      "package": "libssl-4",
+      "argv": [
+        "/bin/sh",
+        "-ec",
+        "for l in /usr/lib/libssl.so.4 /usr/lib/libcrypto.so.4; do ldd \"$l\" > /dev/null; done"
+      ],
+      "timeoutSeconds": 20
+    },
+    {
+      "package": "openssl-dev",
+      "argv": [
+        "/bin/sh",
+        "-ec",
+        "v=$(pkg-config --modversion openssl); openssl version | grep -q \"^OpenSSL $v \"; grep -q \"define OPENSSL_VERSION_STR \\\"$v\\\"\" /usr/include/openssl/opensslv.h; pkg-config --exists libssl libcrypto; for l in ssl crypto; do test \"$(head -c 8 /usr/lib/lib$l.a)\" = \"!<arch>\"; test \"$(cat /usr/lib/lib$l.so)\" = \"INPUT(lib$l.so.${v%%.*})\"; test -e /usr/lib/lib$l.so.${v%%.*}; done"
+      ],
+      "timeoutSeconds": 20
+    }
+  ]
 }

@@ -1,9 +1,22 @@
 {
-  "package": "python",
-  "argv": [
-    "/usr/bin/python3",
-    "-c",
-    "import ctypes, sqlite3, ssl, zlib; assert sqlite3.sqlite_version_info >= (3, 53, 2); assert sqlite3.connect(':memory:').execute('select 42').fetchone() == (42,); assert zlib.decompress(zlib.compress(b'mere')) == b'mere'; assert ssl.OPENSSL_VERSION; print('Python modules OK')"
-  ],
-  "timeoutSeconds": 30
+  "checks": [
+    {
+      "package": "python",
+      "argv": [
+        "/usr/bin/python3",
+        "-c",
+        "import ctypes, sqlite3, ssl, zlib; assert sqlite3.sqlite_version_info >= (3, 53, 2); assert sqlite3.connect(':memory:').execute('select 42').fetchone() == (42,); assert zlib.decompress(zlib.compress(b'mere')) == b'mere'; assert ssl.OPENSSL_VERSION; print('Python modules OK')"
+      ],
+      "timeoutSeconds": 30
+    },
+    {
+      "package": "python-dev",
+      "argv": [
+        "/bin/sh",
+        "-ec",
+        "python3-config --includes | grep -q -- \"-I/usr/include/python3.14\"; python3-config --ldflags --embed | grep -q -- \"-lpython3.14\"; test -f /usr/include/python3.14/Python.h; test \"$(head -c 8 /usr/lib/libpython3.14.a)\" = \"!<arch>\"; grep -q \"^Version: 3.14$\" /usr/lib/pkgconfig/python3.pc"
+      ],
+      "timeoutSeconds": 20
+    }
+  ]
 }

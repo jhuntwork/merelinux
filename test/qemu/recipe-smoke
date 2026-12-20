@@ -7,32 +7,90 @@ import re
 import subprocess
 import tempfile
 
+NAME = re.compile(r'[a-z0-9][a-z0-9._+-]*')
+PACKAGE_LINE = re.compile(r'package "([^"]*)" \{')
+# Anything that could be a package node: indented, after a semicolon, or
+# commented out with a slashdash. Recipes write each package at column 0.
+PACKAGE_LIKE = re.compile(r'(?:^\s*|;\s*)(?:/-\s*)?package\s+"')
+CHECK_FIELDS = {'package', 'argv', 'timeoutSeconds'}
+CHECK_OPTIONAL = {'stdin'}
+# The guest boots once and runs every check, so the checks share one budget.
+TOTAL_SECONDS = 600
 
-def load_spec(recipe):
-    if not (recipe / 'recipe.kdl').is_file():
-        raise ValueError(f'{recipe} does not contain recipe.kdl')
-    spec = json.loads((recipe / 'smoke.json').read_text())
-    required = {'package', 'argv', 'timeoutSeconds'}
-    if not isinstance(spec, dict) or required - spec.keys() or spec.keys() - (required | {'stdin', 'tools'}):
-        raise ValueError('smoke.json needs package, argv, and timeoutSeconds; stdin and tools are optional')
-    if 'stdin' in spec and (not isinstance(spec['stdin'], str) or len(spec['stdin'].encode('utf-8')) > 65536):
-        raise ValueError('stdin must be a UTF-8 string of at most 65536 bytes')
-    package, argv, timeout = spec['package'], spec['argv'], spec['timeoutSeconds']
-    if not isinstance(package, str) or not re.fullmatch(r'[a-z0-9][a-z0-9._+-]*', package):
-        raise ValueError('package must be a package name')
-    if 'tools' in spec:
-        tools = spec['tools']
-        if (not isinstance(tools, list) or not 1 <= len(tools) <= 8 or len(set(tools)) != len(tools)
-                or any(not isinstance(tool, str) or not re.fullmatch(r'[a-z0-9][a-z0-9._+-]*', tool) or tool == package
-                       for tool in tools)):
-            raise ValueError('tools must be one to eight distinct package names other than the tested package')
+
+def recipe_packages(recipe):
+    """The package names a recipe declares, from its top-level package nodes."""
+    names = []
+    for line in (recipe / 'recipe.kdl').read_text().splitlines():
+        if line.startswith('package'):
+            match = PACKAGE_LINE.fullmatch(line.rstrip())
+            if not match or not NAME.fullmatch(match[1]):
+                raise ValueError(f'Unexpected package declaration in recipe.kdl: {line!r}')
+            names.append(match[1])
+        elif PACKAGE_LIKE.search(line):
+            raise ValueError(f'Write each package node at the start of a line: {line!r}')
+    if not names or len(set(names)) != len(names):
+        raise ValueError('recipe.kdl must declare each package once')
+    return names
+
+
+def load_check(check, label):
+    if not isinstance(check, dict) or CHECK_FIELDS - check.keys() or check.keys() - (CHECK_FIELDS | CHECK_OPTIONAL):
+        raise ValueError(f'{label} needs package, argv, and timeoutSeconds; stdin is optional')
+    package, argv, timeout = check['package'], check['argv'], check['timeoutSeconds']
+    if not isinstance(package, str) or not NAME.fullmatch(package):
+        raise ValueError(f'{label}: package must be a package name')
+    if 'stdin' in check and (not isinstance(check['stdin'], str) or len(check['stdin'].encode('utf-8')) > 65536):
+        raise ValueError(f'{label}: stdin must be a UTF-8 string of at most 65536 bytes')
     if (not isinstance(argv, list) or not argv
             or any(not isinstance(arg, str) or any(ch in arg for ch in '\n\r\0') for arg in argv)
             or not argv[0].startswith('/')):
-        raise ValueError('argv must start with an absolute executable path and contain no NULs or newlines')
+        raise ValueError(f'{label}: argv must start with an absolute executable path and contain no NULs or newlines')
     if type(timeout) is not int or not 1 <= timeout <= 600:
-        raise ValueError('timeoutSeconds must be an integer from 1 to 600')
-    return spec
+        raise ValueError(f'{label}: timeoutSeconds must be an integer from 1 to 600')
+    return check
+
+
+def load_spec(recipe):
+    """Return the declaration as {checks, tools}, one check per package of the recipe.
+
+    A declaration is either {checks: [...], tools?} or, for a recipe that
+    builds one package, the single-check form {package, argv, timeoutSeconds,
+    stdin?, tools?}.
+    """
+    if not (recipe / 'recipe.kdl').is_file():
+        raise ValueError(f'{recipe} does not contain recipe.kdl')
+    spec = json.loads((recipe / 'smoke.json').read_text())
+    if not isinstance(spec, dict):
+        raise ValueError('smoke.json must be an object')
+    if 'checks' in spec:
+        if spec.keys() - {'checks', 'tools'}:
+            raise ValueError('smoke.json with checks takes only checks and tools')
+        checks = spec['checks']
+        if not isinstance(checks, list) or not checks:
+            raise ValueError('checks must be a non-empty list')
+        checks = [load_check(check, f'checks[{index}]') for index, check in enumerate(checks)]
+    else:
+        checks = [load_check({key: value for key, value in spec.items() if key != 'tools'}, 'smoke.json')]
+    tools = spec.get('tools', [])
+    if 'tools' in spec and (not isinstance(tools, list) or not 1 <= len(tools) <= 8 or len(set(tools)) != len(tools)
+                            or any(not isinstance(tool, str) or not NAME.fullmatch(tool) for tool in tools)):
+        raise ValueError('tools must be one to eight distinct package names')
+    declared = [check['package'] for check in checks]
+    if len(set(declared)) != len(declared):
+        raise ValueError('Each package needs exactly one check')
+    packages = recipe_packages(recipe)
+    if set(declared) != set(packages):
+        missing = sorted(set(packages) - set(declared))
+        unknown = sorted(set(declared) - set(packages))
+        raise ValueError('Checks must cover every package of the recipe'
+                         + (f'; missing: {", ".join(missing)}' if missing else '')
+                         + (f'; not built by this recipe: {", ".join(unknown)}' if unknown else ''))
+    if set(tools) & set(packages):
+        raise ValueError('A tool cannot be a package of this recipe')
+    if sum(check['timeoutSeconds'] for check in checks) > TOTAL_SECONDS:
+        raise ValueError(f'The checks together may take at most {TOTAL_SECONDS} seconds')
+    return {'checks': checks, 'tools': tools}
 
 
 def main():
@@ -40,15 +98,14 @@ def main():
     commands = parser.add_subparsers(dest='command', required=True)
     validate = commands.add_parser('validate', help='check only the recipe-local declaration')
     validate.add_argument('recipe', type=Path)
-    run = commands.add_parser('run', help='install and test the signed candidate in QEMU')
+    run = commands.add_parser('run', help='install and test every signed candidate package in QEMU')
     for arg in ['mere', 'results', 'repo', 'public_key']:
         run.add_argument(arg, type=Path)
     run.add_argument('recipe', type=Path)
     run.add_argument('version_release')
-    run.add_argument('archive_sha256')
     run.add_argument('--deps', type=Path, help='offline mirror of a signed public repository snapshot')
-    run.add_argument('--companion', action='append', default=[], metavar='PACKAGE:ARCHIVE_SHA256',
-                     help='another package built by the same recipe that the candidate repository carries')
+    run.add_argument('--package', action='append', required=True, metavar='PACKAGE:ARCHIVE_SHA256',
+                     help='a package this build produced and the SHA-256 of its archive; give every package')
     args = parser.parse_args()
     try:
         spec = load_spec(args.recipe)
@@ -57,28 +114,40 @@ def main():
     if args.command == 'validate':
         print(f'Smoke declaration valid: {args.recipe / "smoke.json"}')
         return 0
-    command = [
-        'sh', str(Path(__file__).resolve().with_name('candidate-smoke')),
-        str(args.mere), str(args.results), str(args.repo), str(args.public_key),
-        spec['package'], args.version_release, args.archive_sha256,
-        '--command-timeout', str(spec['timeoutSeconds']),
-    ]
-    if args.deps is not None:
-        command += ['--deps', str(args.deps)]
-    for tool in spec.get('tools', []):
-        command += ['--tool', tool]
-    for companion in args.companion:
-        if not re.fullmatch(r'[a-z0-9][a-z0-9._+-]*:[0-9a-f]{64}', companion):
-            parser.error('--companion must be PACKAGE:ARCHIVE_SHA256')
-        command += ['--companion', companion]
+    archives = {}
+    for item in args.package:
+        if not re.fullmatch(NAME.pattern + r':[0-9a-f]{64}', item):
+            parser.error('--package must be PACKAGE:ARCHIVE_SHA256')
+        name, digest = item.split(':')
+        if name in archives:
+            parser.error(f'--package given twice for {name}')
+        archives[name] = digest
+    if set(archives) != {check['package'] for check in spec['checks']}:
+        parser.error('--package must name exactly the packages the smoke declaration checks')
     # Never write into a previous run's results if the launcher refuses the run.
     results_exist = args.results.exists() or args.results.is_symlink()
     with tempfile.TemporaryDirectory(prefix='mere-smoke-input-') as scratch:
-        if 'stdin' in spec:
-            fixture = Path(scratch) / 'stdin'
-            fixture.write_bytes(spec['stdin'].encode('utf-8'))
-            command += ['--stdin-file', str(fixture)]
-        result = subprocess.run(command + ['--', *spec['argv']], check=False)
+        checks = Path(scratch) / 'checks'
+        checks.mkdir()
+        command = [
+            'sh', str(Path(__file__).resolve().with_name('candidate-smoke')),
+            str(args.mere), str(args.results), str(args.repo), str(args.public_key),
+            args.version_release, str(checks),
+        ]
+        for index, check in enumerate(spec['checks']):
+            directory = checks / str(index)
+            directory.mkdir()
+            (directory / 'package').write_text(check['package'] + '\n')
+            (directory / 'archive-sha256').write_text(archives[check['package']] + '\n')
+            (directory / 'argv').write_text(''.join(arg + '\n' for arg in check['argv']))
+            (directory / 'timeout').write_text(f'{check["timeoutSeconds"]}\n')
+            if 'stdin' in check:
+                (directory / 'stdin').write_bytes(check['stdin'].encode('utf-8'))
+        if args.deps is not None:
+            command += ['--deps', str(args.deps)]
+        for tool in spec['tools']:
+            command += ['--tool', tool]
+        result = subprocess.run(command, check=False)
     inputs = args.results / 'inputs' / 'candidate'
     if not results_exist and inputs.is_dir():
         (inputs / 'smoke.json').write_text(json.dumps(spec, indent=2) + '\n')

@@ -91,8 +91,8 @@ show one way to assemble a bootable disk image from Mere packages. The
 
 Each package has its own directory, `recipes/<category>/<package>/`, holding
 `recipe.kdl`, plus any patches, config files and sources the recipe bundles. A
-package may also have a `smoke.json`, a test that installs the built package in
-a virtual machine and runs a command against it. The categories only organize
+package may also have a `smoke.json`, a test that installs every package the
+recipe builds in a virtual machine and runs a check against each. The categories only organize
 the tree. Every package is published to one repository,
 `https://pkgs.merelinux.org/mere`, for each architecture the recipe lists.
 
