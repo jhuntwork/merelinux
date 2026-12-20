@@ -1,0 +1,21 @@
+Subject: tar -tv: sanitize the file name in the FEATURE_TAR_UNAME_GNAME branch
+
+busybox 1.38.0 passes the name through printable_string() when listing
+with header_list() and in the !FEATURE_TAR_UNAME_GNAME branch of
+header_verbose_list(), but still prints the raw name in the
+FEATURE_TAR_UNAME_GNAME branch, which this recipe enables. A crafted
+archive can then hide content with terminal escapes in "tar -tv".
+
+Replaces tar-malicious-content-masking.patch, which 1.38.0 mostly includes.
+
+--- a/archival/libarchive/header_verbose_list.c	2026-12-20 14:14:12.755627796 +0000
++++ b/archival/libarchive/header_verbose_list.c	2026-12-20 14:14:12.756974670 +0000
+@@ -40,7 +40,7 @@
+ 		ptm->tm_hour,
+ 		ptm->tm_min,
+ 		ptm->tm_sec,
+-		file_header->name);
++		printable_string(file_header->name));
+ 
+ #else /* !FEATURE_TAR_UNAME_GNAME */
+ 

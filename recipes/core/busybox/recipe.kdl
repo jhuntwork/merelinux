@@ -1,7 +1,7 @@
 recipe {
     name "busybox"
-    version "1.37.0"
-    release 12
+    version "1.38.0"
+    release 1
     description "Tiny versions of common UNIX utilities built into a single binary"
     url "http://busybox.net"
     licenses "GPL"
@@ -17,24 +17,20 @@ recipe {
             "utmps-dev"
 }
 
-source "http://busybox.net/downloads/${recipe.name}-${recipe.version}.tar.bz2" {
-    blake3 "179c4567a112635be6cb442fd8e3ff95dd0e718facd0666f2426d94322110a8f"
+source "https://busybox.net/downloads/${recipe.name}-${recipe.version}.tar.bz2" {
+    blake3 "04de7affa61579a9f495eb84d35305ba7f9d21760d717a8fabdee3749bf653e9"
 }
 
 source "awk-sub-literal-backslash.patch" {
     blake3 "46c8ce13e4a032ce2cb7f59b22ac85fe2f5da632866df11b53dc216499719c51"
 }
 
-source "clang-aarch64-const-ptr.patch" {
-    blake3 "012d5208343c9a26f292ab56101ecb6d16ba8e94ab58716034daa3ffe0172e47"
-}
-
 source "CVE-2023-42366-awk-regex.patch" {
     blake3 "a25b0ce9d36091e9368ccd527dec9594582cce097c5de17ad33c7c85b4543a90"
 }
 
-source "tar-malicious-content-masking.patch" {
-    blake3 "0282fb1dc9313540934dd6b117bcfbf1ec082e49c9bc730d51b9d146368baf9e"
+source "tar-verbose-list-sanitize-name.patch" {
+    blake3 "5c8ce5080de4bebdd35c61880db1d594144a91139c64cb9d66184493c902a193"
 }
 
 source "tar-toctou-symlink-race.patch" {
@@ -54,7 +50,7 @@ source "nslookup-sanitize.patch" {
 }
 
 source "busybox-config" {
-    blake3 "1683619d1ff1eeb55381e4087dd0798e89038479eaf9a060d2d6cd9d3e60da92"
+    blake3 "56e228ccde305cfbed5efc972f05dc72a436369a3588226ad7bf6f0f413f3a71"
 }
 
 source "udhcpc.script" {
@@ -88,9 +84,8 @@ source "initramfs-init" {
 build {
     script r#"
         patch -Np1 -i "${MERE_SOURCES_DIR}/awk-sub-literal-backslash.patch"
-        patch -Np1 -i "${MERE_SOURCES_DIR}/clang-aarch64-const-ptr.patch"
         patch -Np1 -i "${MERE_SOURCES_DIR}/CVE-2023-42366-awk-regex.patch"
-        patch -Np1 -i "${MERE_SOURCES_DIR}/tar-malicious-content-masking.patch"
+        patch -Np1 -i "${MERE_SOURCES_DIR}/tar-verbose-list-sanitize-name.patch"
         patch -Np1 -i "${MERE_SOURCES_DIR}/tar-toctou-symlink-race.patch"
         patch -Np1 -i "${MERE_SOURCES_DIR}/CVE-2024-58251-netstat-sanitize.patch"
         patch -Np1 -i "${MERE_SOURCES_DIR}/sockaddr2str-sanitize.patch"
