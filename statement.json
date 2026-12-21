@@ -1,0 +1,36 @@
+{
+  "_type": "https://in-toto.io/Statement/v1",
+  "predicateType": "https://merelinux.org/attestation/recipe-lifecycle/v1",
+  "subject": [
+    {
+      "name": "libssh2-1.11.1-3-x86_64-77b77e515d9636f54d2e34c2bfc4e104004cf1d0540147ce13023a152f849d6c.pkg.tar.zst",
+      "digest": {
+        "sha256": "b5ee8d3f7e5f1b920e39f386634b6d58e21d01f5ee142cd36ae77f302b295d94"
+      }
+    },
+    {
+      "name": "libssh2-dev-1.11.1-3-x86_64-c04cec84bf4497e6117ed1b17c53b9ee684738a8f15a80c893943f2c8702df65.pkg.tar.zst",
+      "digest": {
+        "sha256": "f655704fbffba0c1a3f0cf633225de4493c2b9bf4e1e8e8509d1f2f92fc70008"
+      }
+    }
+  ],
+  "predicate": {
+    "repository": "jhuntwork/merelinux",
+    "tree": "dc62fe123c368135430d66613c9b5b091e52f259",
+    "recipe": "extra/libssh2",
+    "arch": "x86_64",
+    "workflow": {
+      "name": "@jeremy/mere-dev/recipe-candidate-validation",
+      "sha256": "fb03b2f3cf7af75beb34032590a24ad414a01e0d61d98d148cee4f4732e674b5",
+      "runId": "7c93dba8-e1f3-44d8-8adb-2edd5c6bd148"
+    },
+    "validation": "passed",
+    "build": "passed",
+    "checks": {},
+    "smoke": {
+      "status": "not-required"
+    },
+    "mereSha256": "370680d814e6c28cf936341a28b75254c70fb49452b5379b1b8fd72bde72c588"
+  }
+}
