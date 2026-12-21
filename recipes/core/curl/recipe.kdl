@@ -1,7 +1,7 @@
 recipe {
     name "curl"
     version "8.23.0"
-    release 4
+    release 5
     description "A command-line tool for transferring data with URL syntax"
     url "https://curl.se"
     licenses "GPL2"
