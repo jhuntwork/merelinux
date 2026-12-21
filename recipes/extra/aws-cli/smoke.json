@@ -1,0 +1,12 @@
+{
+  "tools": [
+    "busybox"
+  ],
+  "package": "aws-cli",
+  "argv": [
+    "/bin/sh",
+    "-ec",
+    "export HOME=\"$(mktemp -d)\" AWS_PAGER=; cd \"$HOME\"; aws=/usr/bin/aws; $aws --version | grep -q '^aws-cli/2\\.'; $aws configure set aws_access_key_id AKIAIOSFODNN7EXAMPLE; $aws configure set aws_secret_access_key smoke-secret; test \"$(stat -c %a \"$HOME/.aws/credentials\")\" = 600; test \"$($aws configure get aws_access_key_id)\" = AKIAIOSFODNN7EXAMPLE; line='aws ec2 describe-insta'; COMP_LINE=\"$line\" COMP_POINT=${#line} /usr/bin/aws_completer | grep -q describe-instances"
+  ],
+  "timeoutSeconds": 150
+}
