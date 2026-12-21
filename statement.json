@@ -1,0 +1,40 @@
+{
+  "_type": "https://in-toto.io/Statement/v1",
+  "predicateType": "https://merelinux.org/attestation/recipe-lifecycle/v1",
+  "subject": [
+    {
+      "name": "git-2.53.1-2-x86_64-1022f1e24ca73727d491ebaf702fdfac51fee62439488f3a1e9e0c952044125f.pkg.tar.zst",
+      "digest": {
+        "sha256": "026095d5a1b939c77faaf71b59fe69113589f0b6fe03801ed4f43d3d12d3f42d"
+      }
+    }
+  ],
+  "predicate": {
+    "repository": "jhuntwork/merelinux",
+    "tree": "d3dcb169918e81ba57e02d6874e800d14b4635b3",
+    "recipe": "core/git",
+    "arch": "x86_64",
+    "workflow": {
+      "name": "@jeremy/mere-dev/recipe-candidate-validation",
+      "sha256": "fb03b2f3cf7af75beb34032590a24ad414a01e0d61d98d148cee4f4732e674b5",
+      "runId": "4a347703-17db-4b20-a504-c2c2b2c2b71b"
+    },
+    "validation": "passed",
+    "build": "passed",
+    "checks": {},
+    "smoke": {
+      "status": "passed",
+      "runner": "recipe-smoke",
+      "packages": [
+        {
+          "package": "git",
+          "archive": "git-2.53.1-2-x86_64-1022f1e24ca73727d491ebaf702fdfac51fee62439488f3a1e9e0c952044125f.pkg.tar.zst",
+          "archiveSha256": "026095d5a1b939c77faaf71b59fe69113589f0b6fe03801ed4f43d3d12d3f42d"
+        }
+      ],
+      "runnerSha256": "d03b732521af4776d2e171618fafca43c3f7479e1039024c59ed4592698b467c",
+      "dependencyManifestSha256": "2ea302b4ca96cd830cd8e77e9ab7742c321b5c1226782bc7abe3a870f12f38fa"
+    },
+    "mereSha256": "370680d814e6c28cf936341a28b75254c70fb49452b5379b1b8fd72bde72c588"
+  }
+}
