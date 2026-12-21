@@ -1,0 +1,36 @@
+{
+  "_type": "https://in-toto.io/Statement/v1",
+  "predicateType": "https://merelinux.org/attestation/recipe-lifecycle/v1",
+  "subject": [
+    {
+      "name": "ncat-7.993-1-x86_64-b2bdee0f83f11c662369b1cb651fd6f10e763a940b718e18daa86c529905d296.pkg.tar.zst",
+      "digest": {
+        "sha256": "959b5e613f57031a19fee4423574b611db68aeb51c6fe2d5dcb23722d2d37b6c"
+      }
+    },
+    {
+      "name": "nmap-7.993-1-x86_64-73525859fe91b2d31821465ec68027ed2da49b5b8c4df808e9523dedea98b7df.pkg.tar.zst",
+      "digest": {
+        "sha256": "540ac13f5e933c37df0d2f2cfb8669565549a2a06134cf4d2ba4b71220406eec"
+      }
+    }
+  ],
+  "predicate": {
+    "repository": "jhuntwork/merelinux",
+    "tree": "6f72a2f0701e5a342ac924c08a3f3d8e030939bd",
+    "recipe": "extra/nmap",
+    "arch": "x86_64",
+    "workflow": {
+      "name": "@jeremy/mere-dev/recipe-candidate-validation",
+      "sha256": "fb03b2f3cf7af75beb34032590a24ad414a01e0d61d98d148cee4f4732e674b5",
+      "runId": "a7d3338a-e360-4389-bb02-b385e2adf1b5"
+    },
+    "validation": "passed",
+    "build": "passed",
+    "checks": {},
+    "smoke": {
+      "status": "not-required"
+    },
+    "mereSha256": "370680d814e6c28cf936341a28b75254c70fb49452b5379b1b8fd72bde72c588"
+  }
+}
