@@ -1,7 +1,7 @@
 recipe {
     name "python"
     version "3.14.11"
-    release 2
+    release 3
     description "A clear and powerful object-oriented programming language,"
     url "http://www.python.org"
     licenses "Python"
@@ -26,6 +26,10 @@ source "https://www.python.org/ftp/python/${recipe.version}/Python-${recipe.vers
     blake3 "d9cd6db66a39e53dff233ceb14b138cd56ee104b61bb5a2c1247e1d1824ea2fe"
 }
 
+source "openssl-4-support.patch" {
+    blake3 "eab0105740582877a282ef4bcead4807a9bb87d803a069af84c65cbb56216f3b"
+}
+
 source "musl-find_library.patch" {
     blake3 "db44d203bcb3a2e4e9b64789ec1642e45d4bf145d48082b930ea342247b864ac"
 }
@@ -35,6 +39,7 @@ prepare {
         # Fix for multiarch detection on musl
         sed -i '/--print-multiarch/s@MULTIARCH=.*@MULTIARCH=""@' configure
         patch -Np1 -i "${MERE_SOURCES_DIR}/musl-find_library.patch"
+        patch -Np1 -i "${MERE_SOURCES_DIR}/openssl-4-support.patch"
     "#
 }
 
