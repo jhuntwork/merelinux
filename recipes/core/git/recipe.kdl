@@ -1,7 +1,7 @@
 recipe {
     name "git"
     version "2.53.1"
-    release 1
+    release 2
     description "A distributed version control system"
     url "http://git-scm.com/"
     licenses "GPL2"
