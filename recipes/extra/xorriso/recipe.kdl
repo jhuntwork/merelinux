@@ -1,6 +1,6 @@
 recipe {
     name "xorriso"
-    version "1.5.4.pl02"
+    version "1.5.8"
     release 1
     description "Utilities for creating and manipulating Rock Ridge enhanced ISO 9660 filesystems"
     url "https://www.gnu.org/software/xorriso/"
@@ -15,7 +15,7 @@ recipe {
 }
 
 source "${recipe.url}/xorriso-${recipe.version}.tar.gz" {
-    blake3 "77b75b6c1d8cebbdcc31827e5469f7040e6cd39465231fdc440750b332e93629"
+    blake3 "74405fcbd7827c5a10e1b2c363947cf14fb41e4fb885811b3304cba25b113feb"
 }
 
 build {
