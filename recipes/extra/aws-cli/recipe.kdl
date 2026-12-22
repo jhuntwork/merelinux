@@ -1,6 +1,6 @@
 recipe {
     name "aws-cli"
-    version "2.44.5"
+    version "2.44.6"
     release 1
     description "Universal Command Line Interface for Amazon Web Services"
     url "https://github.com/aws/aws-cli"
@@ -16,7 +16,7 @@ recipe {
 }
 
 source "https://github.com/aws/aws-cli/archive/refs/tags/${recipe.version}.tar.gz" {
-    blake3 "fd5a99fd90fcf25f08664c115c6889926d01c33eae805fd239caf4e1233ca103"
+    blake3 "c1b740243e97112d9e23fd99ab97d09208e2676cbf030c9caab0507004a2700d"
 }
 
 build {
