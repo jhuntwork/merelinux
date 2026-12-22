@@ -1,6 +1,6 @@
 recipe {
     name "vulkan-loader"
-    version "1.4.348"
+    version "1.4.372"
     release 1
     description "Vulkan ICD loader library"
     url "https://github.com/KhronosGroup/Vulkan-Loader"
@@ -19,7 +19,7 @@ recipe {
 
 source "https://github.com/KhronosGroup/Vulkan-Loader/archive/refs/tags/v${recipe.version}.tar.gz" {
     save-as "vulkan-loader-v${recipe.version}.tar.gz"
-    blake3 "26033b320ba37cb17ab715dd1e77473cd7c59855ad5748954cd5bb413b36e24a"
+    blake3 "c16af8b1a78660c6079c8731323c8e1aac4c46270861f96326bd48a7573c2310"
 }
 
 build {
