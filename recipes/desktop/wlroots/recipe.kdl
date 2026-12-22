@@ -1,6 +1,6 @@
 recipe {
     name "wlroots"
-    version "0.20.2"
+    version "0.20.3"
     release 1
     description "A modular Wayland compositor library"
     url "https://gitlab.freedesktop.org/wlroots/wlroots"
@@ -37,7 +37,7 @@ recipe {
 }
 
 source "https://gitlab.freedesktop.org/wlroots/wlroots/-/releases/${recipe.version}/downloads/wlroots-${recipe.version}.tar.gz" {
-    blake3 "da248927e055776a65ddefe4bf47aa40308192a0671ad61682dcbb4e618bed4a"
+    blake3 "66fde835208dae68d7c321f0d673712cc9023b9e42b5068c06a527da5bf6ff40"
 }
 
 build {
