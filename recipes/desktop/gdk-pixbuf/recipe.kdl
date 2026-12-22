@@ -1,7 +1,7 @@
 recipe {
     name "gdk-pixbuf"
-    version "2.42.12"
-    release 3
+    version "2.44.8"
+    release 1
     description "Image loading library"
     url "https://gitlab.gnome.org/GNOME/gdk-pixbuf"
     archs "aarch64" "x86_64"
@@ -23,34 +23,12 @@ recipe {
             "zlib-ng-dev"
 }
 
-source "https://download.gnome.org/sources/gdk-pixbuf/2.42/gdk-pixbuf-${recipe.version}.tar.xz" {
-    blake3 "edf54b48c7008c0ec52e0224b6a10ea680bbb94c23b71fbe5d19ae8e72706bc6"
-}
-
-source "CVE-2025-6199-lzw-bytes-written.patch" {
-    blake3 "44c3e5f0212a76754d6f60ee00dac3c920b7cb6cb3459b8484a904995bb9a90c"
-}
-
-source "CVE-2025-7345-jpeg-icc-chunks.patch" {
-    blake3 "3f952d3f44150a80d1642763d89d84af77949a4220b7274a0cf9dff1b52da6b3"
-}
-
-source "CVE-2026-5201-jpeg-components.patch" {
-    blake3 "eee47657d25340e8260543c1bb9aa33da51056aa20d0f341d099c80270f3aea4"
+source "https://download.gnome.org/sources/gdk-pixbuf/2.44/gdk-pixbuf-${recipe.version}.tar.xz" {
+    blake3 "e1ae09fa4aa88ee2fd0555f095c69316c8085140296fbfb48dfc24bb511fe149"
 }
 
 source "update-loader-cache" {
     blake3 "0a6884eb53b3a64aab7b8e64742e4d8384c4ba4e2de7c484a09077046ffb13ea"
-}
-
-prepare {
-    script r#"
-        for fix in CVE-2025-6199-lzw-bytes-written \
-                 CVE-2025-7345-jpeg-icc-chunks \
-                 CVE-2026-5201-jpeg-components; do
-            patch -Np1 -i "${MERE_SOURCES_DIR}/${fix}.patch"
-        done
-    "#
 }
 
 build {
@@ -62,6 +40,7 @@ build {
             -Dintrospection=disabled \
             -Dman=false \
             -Dgio_sniffing=false \
+            -Dglycin=disabled \
             --wrap-mode=nofallback
         ninja -C build/
     "#
