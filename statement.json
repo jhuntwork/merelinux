@@ -1,0 +1,36 @@
+{
+  "_type": "https://in-toto.io/Statement/v1",
+  "predicateType": "https://merelinux.org/attestation/recipe-lifecycle/v1",
+  "subject": [
+    {
+      "name": "vulkan-loader-1.4.372-1-x86_64-527f860d41d993c00aa2ffdc8abed8392f1d212d3130b491e08045f70034f6aa.pkg.tar.zst",
+      "digest": {
+        "sha256": "e83f35b0877cd8acc9bee7e1c696bf3542b2e4c4933c463ce01c131c0c24712a"
+      }
+    },
+    {
+      "name": "vulkan-loader-dev-1.4.372-1-x86_64-93006a8c68d9436fa69913be1d3ebb0092aefcdbb4e88a8d6a556bab2b5a8ca8.pkg.tar.zst",
+      "digest": {
+        "sha256": "3c9dfe6e6934d4963df8657c7f620a4844592f698a8c7e1daaac0276ff56682d"
+      }
+    }
+  ],
+  "predicate": {
+    "repository": "jhuntwork/merelinux",
+    "tree": "c1ebd501c64806a46697a4c19a21b6d1c9304a78",
+    "recipe": "desktop/vulkan-loader",
+    "arch": "x86_64",
+    "workflow": {
+      "name": "@jeremy/mere-dev/recipe-candidate-validation",
+      "sha256": "fb03b2f3cf7af75beb34032590a24ad414a01e0d61d98d148cee4f4732e674b5",
+      "runId": "f1ad631a-cfef-418a-8890-e6d42c38097d"
+    },
+    "validation": "passed",
+    "build": "passed",
+    "checks": {},
+    "smoke": {
+      "status": "not-required"
+    },
+    "mereSha256": "370680d814e6c28cf936341a28b75254c70fb49452b5379b1b8fd72bde72c588"
+  }
+}
