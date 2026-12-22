@@ -1,0 +1,36 @@
+{
+  "_type": "https://in-toto.io/Statement/v1",
+  "predicateType": "https://merelinux.org/attestation/recipe-lifecycle/v1",
+  "subject": [
+    {
+      "name": "libdrm-2.4.134-1-x86_64-8ed2c0ea7274a81c9021a3460bdb46b51075051575bc03669038e0615dc230d8.pkg.tar.zst",
+      "digest": {
+        "sha256": "3e84a5f048105ba007c3e80dc50e126cb1a54f9dc66748ac58a96fc26a17551a"
+      }
+    },
+    {
+      "name": "libdrm-dev-2.4.134-1-x86_64-ef3ce927fa89bab153f70be668398e89a091403d888423bbfc5b95ec0d96b471.pkg.tar.zst",
+      "digest": {
+        "sha256": "746f08b618669471b164d349726f7c225c1886bae133a9a9715c45ba96885f30"
+      }
+    }
+  ],
+  "predicate": {
+    "repository": "jhuntwork/merelinux",
+    "tree": "72bc410ea717187aff4be63cee7561b826cab2d9",
+    "recipe": "desktop/libdrm",
+    "arch": "x86_64",
+    "workflow": {
+      "name": "@jeremy/mere-dev/recipe-candidate-validation",
+      "sha256": "fb03b2f3cf7af75beb34032590a24ad414a01e0d61d98d148cee4f4732e674b5",
+      "runId": "c693dc51-68ec-4a98-b3ce-2c3bd8e2abdc"
+    },
+    "validation": "passed",
+    "build": "passed",
+    "checks": {},
+    "smoke": {
+      "status": "not-required"
+    },
+    "mereSha256": "370680d814e6c28cf936341a28b75254c70fb49452b5379b1b8fd72bde72c588"
+  }
+}
