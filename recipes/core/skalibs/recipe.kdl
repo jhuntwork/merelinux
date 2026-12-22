@@ -1,7 +1,7 @@
 recipe {
     name "skalibs"
-    version "2.14.5.1"
-    release 7
+    version "2.16.0.0"
+    release 1
     description "A library suite supporting skarnet.org software."
     url "http://skarnet.org/software/skalibs/"
     licenses "ISC"
@@ -14,8 +14,8 @@ recipe {
             "musl-dev"
 }
 
-source "http://skarnet.org/software/skalibs/skalibs-${recipe.version}.tar.gz" {
-    blake3 "a82e85bc626e6c68e4393d19c59c050a2bbfe8111da3aedbd685b45023f5eb45"
+source "https://skarnet.org/software/skalibs/skalibs-${recipe.version}.tar.gz" {
+    blake3 "dabb87fe8ce7d9cd104add90e02e0caa7f22f6658f0241bfd8e35edab212109e"
 }
 
 build {
@@ -26,7 +26,6 @@ build {
           --libdir=/lib \
           --sysdepdir=/lib/skalibs/sysdeps \
           --disable-ipv6 \
-          --enable-force-devr \
           --enable-tai-clock \
           devurandom=yes
         make
