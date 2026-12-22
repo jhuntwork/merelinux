@@ -1,0 +1,36 @@
+{
+  "_type": "https://in-toto.io/Statement/v1",
+  "predicateType": "https://merelinux.org/attestation/recipe-lifecycle/v1",
+  "subject": [
+    {
+      "name": "skalibs-2.16.0.0-1-x86_64-5767b78f0c7b53945258f78fca9a58eba2b457fc7983c490a5cab2ecd7f37e39.pkg.tar.zst",
+      "digest": {
+        "sha256": "e4fc5c5f14500aa7b07112dcc8727017fa19489c2e9bf0c9916898c3f4d21a56"
+      }
+    },
+    {
+      "name": "skalibs-dev-2.16.0.0-1-x86_64-ea234e481377f52da27c65acfd535cef4fe2d4ac4d7270b0bbd4473193c1310d.pkg.tar.zst",
+      "digest": {
+        "sha256": "7a0f69a4544b65af30256e13cd4e2a3741867d619c8176a2dc8c224cb7fd23df"
+      }
+    }
+  ],
+  "predicate": {
+    "repository": "jhuntwork/merelinux",
+    "tree": "6870eb2c42863b2de12c84280115283571a4487f",
+    "recipe": "core/skalibs",
+    "arch": "x86_64",
+    "workflow": {
+      "name": "@jeremy/mere-dev/recipe-candidate-validation",
+      "sha256": "fb03b2f3cf7af75beb34032590a24ad414a01e0d61d98d148cee4f4732e674b5",
+      "runId": "4876a0fc-7365-480c-9c30-b732b4496446"
+    },
+    "validation": "passed",
+    "build": "passed",
+    "checks": {},
+    "smoke": {
+      "status": "not-required"
+    },
+    "mereSha256": "370680d814e6c28cf936341a28b75254c70fb49452b5379b1b8fd72bde72c588"
+  }
+}
