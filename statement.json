@@ -1,0 +1,36 @@
+{
+  "_type": "https://in-toto.io/Statement/v1",
+  "predicateType": "https://merelinux.org/attestation/recipe-lifecycle/v1",
+  "subject": [
+    {
+      "name": "alsa-lib-1.2.16.1-1-x86_64-0545b82ea643bab3462d7f28b9dd8cd39a5bc7acfcedf386daed895424b83175.pkg.tar.zst",
+      "digest": {
+        "sha256": "662c5aa23722eabf4f66119c3ec71a1671240d882a06d0b35432d814dd44e969"
+      }
+    },
+    {
+      "name": "alsa-lib-dev-1.2.16.1-1-x86_64-f930765ca80b58d6343cf75a74347aeaaecd4c6902057b9c114a8890debfc67a.pkg.tar.zst",
+      "digest": {
+        "sha256": "e74f94b60d0c8b1e1e404fa84168d71cb78476c6bb46085dddcc3670c47c1cb2"
+      }
+    }
+  ],
+  "predicate": {
+    "repository": "jhuntwork/merelinux",
+    "tree": "b3a071ddc275b35dcf611fbe2836fe241fb2ffe8",
+    "recipe": "desktop/alsa-lib",
+    "arch": "x86_64",
+    "workflow": {
+      "name": "@jeremy/mere-dev/recipe-candidate-validation",
+      "sha256": "fb03b2f3cf7af75beb34032590a24ad414a01e0d61d98d148cee4f4732e674b5",
+      "runId": "b6bfd362-0b30-43a2-b969-d28a554a7079"
+    },
+    "validation": "passed",
+    "build": "passed",
+    "checks": {},
+    "smoke": {
+      "status": "not-required"
+    },
+    "mereSha256": "370680d814e6c28cf936341a28b75254c70fb49452b5379b1b8fd72bde72c588"
+  }
+}
