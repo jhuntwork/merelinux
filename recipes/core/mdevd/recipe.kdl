@@ -1,7 +1,7 @@
 recipe {
     name "mdevd"
-    version "0.1.8.1"
-    release 2
+    version "0.1.8.2"
+    release 1
     description "A small daemon managing kernel hotplug events, similarly to udevd"
     url "http://skarnet.org/software/mdevd/"
     archs "aarch64" "x86_64"
@@ -14,8 +14,8 @@ recipe {
             "skalibs-dev"
 }
 
-source "http://skarnet.org/software/mdevd/mdevd-${recipe.version}.tar.gz" {
-    blake3 "b09f0091821152707d0115200e97d264f60ab92ef751b7c6854ff881dea2b283"
+source "https://skarnet.org/software/mdevd/mdevd-${recipe.version}.tar.gz" {
+    blake3 "74975dbb8f48f60076aaf85ffe44a9eb892155ad9e9481f08c1fae8382b9b835"
 }
 
 source "mdev.conf" {
