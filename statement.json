@@ -1,0 +1,36 @@
+{
+  "_type": "https://in-toto.io/Statement/v1",
+  "predicateType": "https://merelinux.org/attestation/recipe-lifecycle/v1",
+  "subject": [
+    {
+      "name": "wlroots-0.20.3-1-x86_64-808f04cf9e8f87bfac037869d8218185a203da6be4e728a31b10a211d8234acf.pkg.tar.zst",
+      "digest": {
+        "sha256": "abe8285bc63f01b913d00506b2d2f6c444e9344e3e1f02dcdc6f095a9a585a72"
+      }
+    },
+    {
+      "name": "wlroots-dev-0.20.3-1-x86_64-940f52a8c0c644fdae94b0e8a00091a14c0fc54e3088a27594339ec3a3967c35.pkg.tar.zst",
+      "digest": {
+        "sha256": "e5b2998fe3f7b4dc810e421e7cdf077de68ba895e4dd2d75024b0cd1cda0e92f"
+      }
+    }
+  ],
+  "predicate": {
+    "repository": "jhuntwork/merelinux",
+    "tree": "82c7ecd3b5e0a72f10e389bcdf9399fadaf3f9d7",
+    "recipe": "desktop/wlroots",
+    "arch": "x86_64",
+    "workflow": {
+      "name": "@jeremy/mere-dev/recipe-candidate-validation",
+      "sha256": "fb03b2f3cf7af75beb34032590a24ad414a01e0d61d98d148cee4f4732e674b5",
+      "runId": "33e300a6-d9b2-4f58-b6f1-4afcbbddfc86"
+    },
+    "validation": "passed",
+    "build": "passed",
+    "checks": {},
+    "smoke": {
+      "status": "not-required"
+    },
+    "mereSha256": "370680d814e6c28cf936341a28b75254c70fb49452b5379b1b8fd72bde72c588"
+  }
+}
