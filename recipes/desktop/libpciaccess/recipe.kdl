@@ -1,6 +1,6 @@
 recipe {
     name "libpciaccess"
-    version "0.19"
+    version "0.19.1"
     release 1
     description "Generic PCI access library"
     url "https://gitlab.freedesktop.org/xorg/lib/libpciaccess"
@@ -13,8 +13,8 @@ recipe {
             "ninja"
 }
 
-source "http://www.x.org/pub/individual/lib/libpciaccess-${recipe.version}.tar.xz" {
-    blake3 "2bd8a8cc35aa4bb34dbb043547496367ba66d27b1e3b84a9cae47f0ee29c9c66"
+source "https://xorg.freedesktop.org/archive/individual/lib/libpciaccess-${recipe.version}.tar.xz" {
+    blake3 "945370ec16c9e58d47b6da363832a8d5069a40b9618c60586a03f81c5af2639f"
 }
 
 build {
