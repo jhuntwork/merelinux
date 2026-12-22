@@ -1,6 +1,6 @@
 recipe {
     name "glib"
-    version "2.90.2"
+    version "2.90.3"
     release 1
     description "Low-level core library that forms the basis for GTK and GNOME"
     url "https://www.gtk.org/"
@@ -21,7 +21,7 @@ recipe {
 }
 
 source "https://download.gnome.org/sources/glib/2.90/glib-${recipe.version}.tar.xz" {
-    blake3 "3e29d936c2e1ed945116cbcbbef33f20ce0ed503af8ffa4069a0e0db237878f1"
+    blake3 "470695bb926fa357743bdd9fc7ec7221310cce6d6a0f93edc94812837fc05217"
 }
 
 build {
