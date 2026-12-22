@@ -1,7 +1,7 @@
 recipe {
     name "pipewire"
-    version "1.6.5"
-    release 7
+    version "1.6.12"
+    release 1
     description "Multimedia processing graphs"
     url "https://pipewire.org"
     archs "aarch64" "x86_64"
@@ -33,7 +33,7 @@ recipe {
 }
 
 source "https://gitlab.freedesktop.org/pipewire/pipewire/-/archive/${recipe.version}/pipewire-${recipe.version}.tar.gz" {
-    blake3 "42affc6fc101274ec734c15271b0105d598262b863dc3d8ce968b7dc4d4c0826"
+    blake3 "a25886431881edf218c77ecca4fc7c4a0900f2a5d978783aa8564a6bc610fb4b"
 }
 
 source "libudev-zero-enumerate.patch" {
