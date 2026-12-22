@@ -1,0 +1,40 @@
+{
+  "_type": "https://in-toto.io/Statement/v1",
+  "predicateType": "https://merelinux.org/attestation/recipe-lifecycle/v1",
+  "subject": [
+    {
+      "name": "aws-cli-2.44.6-1-x86_64-9c4c40cd49708af96082625a5326e64b63fcf71c8f1cb57b90dd42c34753307d.pkg.tar.zst",
+      "digest": {
+        "sha256": "d9be40c5947eda0325c27e6c6e79aed11d5858a3569140ec124cf7991e56cf09"
+      }
+    }
+  ],
+  "predicate": {
+    "repository": "jhuntwork/merelinux",
+    "tree": "038998e7814eadc99569aff767bafdd99aaf65a1",
+    "recipe": "extra/aws-cli",
+    "arch": "x86_64",
+    "workflow": {
+      "name": "@jeremy/mere-dev/recipe-candidate-validation",
+      "sha256": "fb03b2f3cf7af75beb34032590a24ad414a01e0d61d98d148cee4f4732e674b5",
+      "runId": "136d7ae0-2bcf-4f24-9f70-920223010493"
+    },
+    "validation": "passed",
+    "build": "passed",
+    "checks": {},
+    "smoke": {
+      "status": "passed",
+      "runner": "recipe-smoke",
+      "packages": [
+        {
+          "package": "aws-cli",
+          "archive": "aws-cli-2.44.6-1-x86_64-9c4c40cd49708af96082625a5326e64b63fcf71c8f1cb57b90dd42c34753307d.pkg.tar.zst",
+          "archiveSha256": "d9be40c5947eda0325c27e6c6e79aed11d5858a3569140ec124cf7991e56cf09"
+        }
+      ],
+      "runnerSha256": "d03b732521af4776d2e171618fafca43c3f7479e1039024c59ed4592698b467c",
+      "dependencyManifestSha256": "eb543555c93f94d3beb2aee41cd0da96798c3097be00419d5b87e2f1e8d36afb"
+    },
+    "mereSha256": "370680d814e6c28cf936341a28b75254c70fb49452b5379b1b8fd72bde72c588"
+  }
+}
