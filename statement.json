@@ -1,0 +1,36 @@
+{
+  "_type": "https://in-toto.io/Statement/v1",
+  "predicateType": "https://merelinux.org/attestation/recipe-lifecycle/v1",
+  "subject": [
+    {
+      "name": "pipewire-1.6.12-1-x86_64-47a83dffd7b67c41887f469f66bc41d198d507a2c7015645a32f5e41a6cdad89.pkg.tar.zst",
+      "digest": {
+        "sha256": "11a7109a9a39d45966adb037ccf33e4248cbbd8b23fe59e4c333e43bf9601c98"
+      }
+    },
+    {
+      "name": "pipewire-dev-1.6.12-1-x86_64-a9e711ec47d371b3b27aecd4ba13eb75374b73d4776cfca44b865b096a175e26.pkg.tar.zst",
+      "digest": {
+        "sha256": "72284c6dc07324c7c80367b60db4733c5322a1d90c631407c12cd60f5b84d165"
+      }
+    }
+  ],
+  "predicate": {
+    "repository": "jhuntwork/merelinux",
+    "tree": "1258cf1d062d8ab0ce37d7da4011acc4e78ba93d",
+    "recipe": "desktop/pipewire",
+    "arch": "x86_64",
+    "workflow": {
+      "name": "@jeremy/mere-dev/recipe-candidate-validation",
+      "sha256": "fb03b2f3cf7af75beb34032590a24ad414a01e0d61d98d148cee4f4732e674b5",
+      "runId": "b7796346-3ac7-4e6d-bf0e-f6520e148362"
+    },
+    "validation": "passed",
+    "build": "passed",
+    "checks": {},
+    "smoke": {
+      "status": "not-required"
+    },
+    "mereSha256": "370680d814e6c28cf936341a28b75254c70fb49452b5379b1b8fd72bde72c588"
+  }
+}
