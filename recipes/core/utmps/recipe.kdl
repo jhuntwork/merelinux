@@ -1,7 +1,7 @@
 recipe {
     name "utmps"
     version "0.1.3.4"
-    release 1
+    release 2
     description "An implementation of the utmpx.h family of functions performing user accounting"
     url "http://skarnet.org/software/utmps/"
     licenses "ISC"
