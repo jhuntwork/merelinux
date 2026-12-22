@@ -1,0 +1,36 @@
+{
+  "_type": "https://in-toto.io/Statement/v1",
+  "predicateType": "https://merelinux.org/attestation/recipe-lifecycle/v1",
+  "subject": [
+    {
+      "name": "utmps-0.1.3.4-2-x86_64-c3483762ec2254922fa13c51c22f58dad3c1565b0725ad4285f62f1233f1984f.pkg.tar.zst",
+      "digest": {
+        "sha256": "83327c4cba24d24f35970e147045ad65fc9d9249e712980d359cf872a6ed7113"
+      }
+    },
+    {
+      "name": "utmps-dev-0.1.3.4-2-x86_64-abb0779d4298a87bd72bd8c255dddbedeb26d06b1a167925972d03bc63894900.pkg.tar.zst",
+      "digest": {
+        "sha256": "b360c286f33a5866e816206c7cba5a73e7d020657c1c84a73b473994d5c7ea1b"
+      }
+    }
+  ],
+  "predicate": {
+    "repository": "jhuntwork/merelinux",
+    "tree": "9e81ecfe5f772e0f3fdc20030ddd4220530d31dc",
+    "recipe": "core/utmps",
+    "arch": "x86_64",
+    "workflow": {
+      "name": "@jeremy/mere-dev/recipe-candidate-validation",
+      "sha256": "fb03b2f3cf7af75beb34032590a24ad414a01e0d61d98d148cee4f4732e674b5",
+      "runId": "4c670f1d-7ae8-4c02-ac96-4887b6a98f0f"
+    },
+    "validation": "passed",
+    "build": "passed",
+    "checks": {},
+    "smoke": {
+      "status": "not-required"
+    },
+    "mereSha256": "370680d814e6c28cf936341a28b75254c70fb49452b5379b1b8fd72bde72c588"
+  }
+}
