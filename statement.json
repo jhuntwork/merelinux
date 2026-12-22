@@ -1,0 +1,51 @@
+{
+  "_type": "https://in-toto.io/Statement/v1",
+  "predicateType": "https://merelinux.org/attestation/recipe-lifecycle/v1",
+  "subject": [
+    {
+      "name": "gdk-pixbuf-2.44.8-1-x86_64-1e08ead4f05114c31ea49cc110e2f35acff6601c99ac486d1ce89a17a9fd285a.pkg.tar.zst",
+      "digest": {
+        "sha256": "6ebba8e1260ef95f25aca576feb7deebb40c1d4a500eecdd0136d62c6322bf36"
+      }
+    },
+    {
+      "name": "gdk-pixbuf-dev-2.44.8-1-x86_64-511f51af253bb94ee874b26cd23a462373b5e3b05aa6e396579f2b82b2d70af3.pkg.tar.zst",
+      "digest": {
+        "sha256": "32ba5733199287716ab99494a860ee9dd14a124683de60fd4775fadc67a0af60"
+      }
+    }
+  ],
+  "predicate": {
+    "repository": "jhuntwork/merelinux",
+    "tree": "bcbe4bd6e451108555ae7665986e07580b76c215",
+    "recipe": "desktop/gdk-pixbuf",
+    "arch": "x86_64",
+    "workflow": {
+      "name": "@jeremy/mere-dev/recipe-candidate-validation",
+      "sha256": "fb03b2f3cf7af75beb34032590a24ad414a01e0d61d98d148cee4f4732e674b5",
+      "runId": "f9b34006-7877-4be9-9340-45fafd49712f"
+    },
+    "validation": "passed",
+    "build": "passed",
+    "checks": {},
+    "smoke": {
+      "status": "passed",
+      "runner": "recipe-smoke",
+      "packages": [
+        {
+          "package": "gdk-pixbuf",
+          "archive": "gdk-pixbuf-2.44.8-1-x86_64-1e08ead4f05114c31ea49cc110e2f35acff6601c99ac486d1ce89a17a9fd285a.pkg.tar.zst",
+          "archiveSha256": "6ebba8e1260ef95f25aca576feb7deebb40c1d4a500eecdd0136d62c6322bf36"
+        },
+        {
+          "package": "gdk-pixbuf-dev",
+          "archive": "gdk-pixbuf-dev-2.44.8-1-x86_64-511f51af253bb94ee874b26cd23a462373b5e3b05aa6e396579f2b82b2d70af3.pkg.tar.zst",
+          "archiveSha256": "32ba5733199287716ab99494a860ee9dd14a124683de60fd4775fadc67a0af60"
+        }
+      ],
+      "runnerSha256": "d03b732521af4776d2e171618fafca43c3f7479e1039024c59ed4592698b467c",
+      "dependencyManifestSha256": "283a78974181d415392d901e02cac210e4d2aa916a070282d944bdb8f83fee21"
+    },
+    "mereSha256": "370680d814e6c28cf936341a28b75254c70fb49452b5379b1b8fd72bde72c588"
+  }
+}
