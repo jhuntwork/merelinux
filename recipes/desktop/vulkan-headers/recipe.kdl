@@ -1,6 +1,6 @@
 recipe {
     name "vulkan-headers"
-    version "1.4.348"
+    version "1.4.372"
     release 1
     description "Vulkan header files and API registry"
     url "https://github.com/KhronosGroup/Vulkan-Headers"
@@ -15,7 +15,7 @@ recipe {
 
 source "https://github.com/KhronosGroup/Vulkan-Headers/archive/refs/tags/v${recipe.version}.tar.gz" {
     save-as "vulkan-headers-v${recipe.version}.tar.gz"
-    blake3 "dd316799020d0d52bd7152240e9feb4cfc0d680cb7b2ffc157b87af1dc03b49f"
+    blake3 "94c169b636d51dda31cd0ac0f3f80b7b07a0bac1b11375fe209655a77e373507"
 }
 
 build {
