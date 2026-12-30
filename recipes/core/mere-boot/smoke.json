@@ -1,0 +1,12 @@
+{
+  "package": "mere-boot",
+  "argv": [
+    "/bin/sh",
+    "-s"
+  ],
+  "timeoutSeconds": 30,
+  "tools": [
+    "busybox"
+  ],
+  "stdin": "set -eu\necho '/no-such-swapfile none swap defaults 0 0' > /etc/fstab\nif swapon -a; then\n    echo 'swapon accepted a missing swap file' >&2\n    exit 1\nfi\n/usr/libexec/mere-boot/setup system\n"
+}

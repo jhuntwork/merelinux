@@ -1,7 +1,7 @@
 recipe {
     name "mere-boot"
     version "0.1.0"
-    release 3
+    release 4
     description "Foundational boot services for Mere Linux with dinit"
     url "https://merelinux.org"
     licenses "MIT"
@@ -18,7 +18,7 @@ source "boot.conf" {
 }
 
 source "setup" {
-    blake3 "1345437690637ee66d046573f003d99b35458f849d6bd5c90dfbaee770c59198"
+    blake3 "f758fd6213d728335262da064db0409a6985a64b87c74ddb2411cc977166dc59"
 }
 
 source "getty" {

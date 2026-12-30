@@ -61,7 +61,9 @@ graph.
   creates the libudev-zero runtime directory and then enumerates devices.
 - `mount-fstab` waits for coldplug before mounting the local filesystems.
 - `system-setup` creates log/home directories, applies optional hostname and
-  sysctl configuration, and enables configured swap. `sysinit` requires it.
+  sysctl configuration, and enables configured swap. Swap that cannot be enabled
+  only prints a warning, since the system can run without it. `sysinit` requires
+  this service.
 - `tty1` waits for `sysinit` and starts BusyBox getty with Shadow login. The
   default `boot` bundle requires both `sysinit` and `tty1`.
 
