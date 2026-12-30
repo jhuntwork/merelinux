@@ -15,6 +15,7 @@ import os
 from pathlib import Path
 import shutil
 import signal
+import shlex
 import socket
 import struct
 import subprocess
@@ -30,9 +31,15 @@ helper = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(helper)
 
 PASSWORD = "disposable-test-password"
+# The command the shipped config hands to agreety's --cmd, set by populate().
+SESSION_COMMAND = None
+# Copies of the host's bash: $0 shows which one greetd started. The last path
+# contains spaces.
+LOGIN_SHELLS = ("/bin/bash", "/bin/bash-two", "/opt/shell dir/my bash")
 
 
 def populate(root, greetd, turnstile):
+    global SESSION_COMMAND
     helper.populate(root, turnstile)
     (root / "usr/sbin").mkdir()
     shutil.copy2("/usr/sbin/unix_chkpwd", root / "usr/sbin/unix_chkpwd")
@@ -59,6 +66,18 @@ def populate(root, greetd, turnstile):
         f"greeter:!:{day}:0:99999:7:::\n")
     os.chmod(root / "etc/shadow", 0o600)
     shutil.copy2("/bin/id", root / "bin/id")
+    for shell in LOGIN_SHELLS:
+        destination = root / shell.lstrip("/")
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2("/bin/bash", destination)
+    # Only a login shell reads .bash_profile, so this file proves the login flag.
+    (root / "home/alice/.bash_profile").write_text(
+        "shopt -q login_shell && kind=login || kind=nonlogin\n"
+        "printf '%s\\n' \"$0\" \"$kind\" \"$(/bin/id -u)\" \"$XDG_RUNTIME_DIR\" \"$SHELL\" "
+        "> \"$HOME/login-shell.out\"\n"
+        "printf '%s\\n' \"$$\" > \"$HOME/login-shell.pid\"\n"
+        "exec /bin/sleep 300\n")
+    os.chown(root / "home/alice/.bash_profile", 1000, 1000)
     (root / "usr/bin/test-greeter").write_text(
         "printf '%s\\n' \"$$\" > \"$XDG_RUNTIME_DIR/greeter.pid\"\n"
         "exec /bin/sleep 300\n")
@@ -73,12 +92,17 @@ def populate(root, greetd, turnstile):
     defaults = tomllib.loads(text)
     assert defaults["terminal"]["vt"] == 7
     assert defaults["default_session"]["user"] == "greeter"
-    assert defaults["default_session"]["command"] == "/usr/bin/agreety --cmd /bin/sh"
+    # agreety forwards its --cmd value verbatim as the session command, so the
+    # tests below send exactly what the shipped configuration provides.
+    words = shlex.split(defaults["default_session"]["command"])
+    assert words[:2] == ["/usr/bin/agreety", "--cmd"] and len(words) == 3, words
+    SESSION_COMMAND = words[2]
     assert "initial_session" not in defaults
     # No real terminal is opened, switched or attached in this suite.
     text = text.replace("vt = 7", 'vt = "none"').replace("switch = true", "switch = false")
-    text = text.replace('command = "/usr/bin/agreety --cmd /bin/sh"',
-                        'command = "/bin/sh /usr/bin/test-greeter"')
+    command_lines = [line for line in text.splitlines() if line.startswith("command = ")]
+    assert len(command_lines) == 1, command_lines
+    text = text.replace(command_lines[0], 'command = "/bin/sh /usr/bin/test-greeter"')
     configuration.write_text(text)
 
 
@@ -123,6 +147,42 @@ def connect():
 def runtime_info(uid):
     info = Path(f"/run/user/{uid}").stat()
     assert (info.st_uid, info.st_gid, info.st_mode & 0o777) == (uid, uid, 0o700)
+
+
+def set_alice_shell(shell):
+    passwd = Path("/etc/passwd")
+    lines = [f"alice:x:1000:1000:Alice:/home/alice:{shell}" if line.startswith("alice:") else line
+             for line in passwd.read_text().splitlines()]
+    passwd.write_text("\n".join(lines) + "\n")
+
+
+def check_default_login_shell(greeter_pid_file, shell):
+    """Log alice in with the shipped agreety session command and check the shell."""
+    marker = Path("/home/alice/login-shell.out")
+    pid_file = Path("/home/alice/login-shell.pid")
+    for stale in (marker, pid_file):
+        stale.unlink(missing_ok=True)
+    # The account changes while the same greetd daemon keeps running.
+    set_alice_shell(shell)
+    old_greeter_pid = int(greeter_pid_file.read_text())
+    with connect() as channel:
+        response = authenticate(channel, PASSWORD)
+        assert response["type"] == "success", response
+        response = request(channel, {"type": "start_session", "cmd": [SESSION_COMMAND], "env": []})
+        assert response["type"] == "success", response
+    # A real greeter exits after StartSession succeeds; emulate that here.
+    os.kill(old_greeter_pid, signal.SIGTERM)
+    helper.wait_for(lambda: pid_file.exists() and pid_file.read_text().strip(),
+                    f"login shell {shell!r}", timeout=15)
+    assert marker.read_text().splitlines() == [
+        shell, "login", "1000", "/run/user/1000", shell], marker.read_text()
+    runtime_info(1000)
+    os.kill(int(pid_file.read_text()), signal.SIGTERM)
+    helper.wait_for(lambda: not Path("/run/user/1000").exists(), "login shell logout cleanup")
+    helper.wait_for(lambda: greeter_pid_file.exists() and greeter_pid_file.read_text().strip()
+                    and int(greeter_pid_file.read_text()) != old_greeter_pid,
+                    "greeter return", timeout=15)
+    runtime_info(1001)
 
 
 def run_tests():
@@ -178,6 +238,19 @@ def run_tests():
                         "greeter return", timeout=15)
         runtime_info(1001)
         print("PASS: user logout cleans runtime state and returns to a fresh greeter", flush=True)
+
+        # The shipped agreety command must start the authenticated account's
+        # current shell as a login shell, never the greeter account's /bin/false.
+        bash, second, spaced = LOGIN_SHELLS
+        check_default_login_shell(greeter_pid_file, bash)
+        print("PASS: shipped default session starts a Bash login shell that reads .bash_profile "
+              "as the authenticated UID with the PAM runtime directory", flush=True)
+        check_default_login_shell(greeter_pid_file, second)
+        print("PASS: changing the account's shell while greetd keeps running changes the next login",
+              flush=True)
+        check_default_login_shell(greeter_pid_file, spaced)
+        print("PASS: a shell path containing spaces is preserved", flush=True)
+        set_alice_shell("/bin/sh")
 
         subprocess.run(["/bin/dinitctl", "-p", "/run/test-dinitctl", "shutdown"],
                        check=True, stdout=log, stderr=log, timeout=8)

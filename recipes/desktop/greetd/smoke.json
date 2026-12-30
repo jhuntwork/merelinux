@@ -1,0 +1,16 @@
+{
+  "tools": [
+    "busybox"
+  ],
+  "checks": [
+    {
+      "package": "greetd",
+      "argv": [
+        "/bin/sh",
+        "-ec",
+        "set -eu; /usr/bin/agreety --help >/dev/null; /usr/bin/greetd --help >/dev/null; f=${GREETD_CONFIG:-$(ls /mere/store/*-greetd-*/etc-defaults/greetd/config.toml | head -n 1)}; test -f \"$f\"; line=$(grep '^command = ' \"$f\"); cmd=$(printf '%s\\n' \"$line\" | sed -e 's/^command = \"//' -e 's/\"$//' -e 's/\\\\\"/\"/g'); case \"$cmd\" in \"/usr/bin/agreety --cmd '\"*\"'\") ;; *) echo \"unexpected default command: $cmd\" >&2; exit 1;; esac; cmd=${cmd#*--cmd \\'}; cmd=${cmd%\\'}; t=$(mktemp -d); mkdir -p \"$t/dir with  spaces\"; printf '#!/bin/sh\\nprintf \"%%s\\\\n\" \"$0\" \"$#\" \"$1\"\\n' > \"$t/dir with  spaces/my shell\"; chmod +x \"$t/dir with  spaces/my shell\"; out=$(env SHELL=\"$t/dir with  spaces/my shell\" HOME=\"$t\" sh -c \"exec $cmd\"); test \"$out\" = \"$(printf '%s\\n%s\\n%s' \"$t/dir with  spaces/my shell\" 1 -l)\"; env -u SHELL HOME=\"$t\" sh -c \"exec $cmd\" </dev/null"
+      ],
+      "timeoutSeconds": 30
+    }
+  ]
+}
