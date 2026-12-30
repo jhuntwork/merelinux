@@ -1,0 +1,40 @@
+{
+  "_type": "https://in-toto.io/Statement/v1",
+  "predicateType": "https://merelinux.org/attestation/recipe-lifecycle/v1",
+  "subject": [
+    {
+      "name": "limine-12.12.0-1-x86_64-144b25b88093cdf9fb2f70ef56a00ec1505a7ea6efce899f26cf2ee5287aae6e.pkg.tar.zst",
+      "digest": {
+        "sha256": "b07f3421006d56d08cfe54b20321b86e1157257e376d0f02c1c73e6a73984595"
+      }
+    }
+  ],
+  "predicate": {
+    "repository": "jhuntwork/merelinux",
+    "tree": "2fd2712704d58e745a5bddecaed6093ee327ffbe",
+    "recipe": "core/limine",
+    "arch": "x86_64",
+    "workflow": {
+      "name": "@jeremy/mere-dev/recipe-candidate-validation",
+      "sha256": "fb03b2f3cf7af75beb34032590a24ad414a01e0d61d98d148cee4f4732e674b5",
+      "runId": "0b7cf674-2b6a-4737-a7e8-a98782abba6b"
+    },
+    "validation": "passed",
+    "build": "passed",
+    "checks": {},
+    "smoke": {
+      "status": "passed",
+      "runner": "recipe-smoke",
+      "packages": [
+        {
+          "package": "limine",
+          "archive": "limine-12.12.0-1-x86_64-144b25b88093cdf9fb2f70ef56a00ec1505a7ea6efce899f26cf2ee5287aae6e.pkg.tar.zst",
+          "archiveSha256": "b07f3421006d56d08cfe54b20321b86e1157257e376d0f02c1c73e6a73984595"
+        }
+      ],
+      "runnerSha256": "d03b732521af4776d2e171618fafca43c3f7479e1039024c59ed4592698b467c",
+      "dependencyManifestSha256": "72775cd1c483eef85954a8ed70c5b453c4262cdb1a4c655e65b5dde4f6dc5282"
+    },
+    "mereSha256": "370680d814e6c28cf936341a28b75254c70fb49452b5379b1b8fd72bde72c588"
+  }
+}
