@@ -1,0 +1,36 @@
+{
+  "_type": "https://in-toto.io/Statement/v1",
+  "predicateType": "https://merelinux.org/attestation/recipe-lifecycle/v1",
+  "subject": [
+    {
+      "name": "libvpx-1.17.0-1-x86_64-01824baa741d3e57a598b5d41af30cd2ee21cea3b54e72e1e5016db55862d2f1.pkg.tar.zst",
+      "digest": {
+        "sha256": "dec261d732a5b540bf840602179d86bde1d17160d88191461ef322eff429ef66"
+      }
+    },
+    {
+      "name": "libvpx-dev-1.17.0-1-x86_64-cf9f7a1615f34cdd786306bf2c052a6a904bd2a5d5ef6922dc5751dc3407c8ab.pkg.tar.zst",
+      "digest": {
+        "sha256": "387889b4da9e03537a4b3b2c8bd041846983f373ea0f4b1df885587f5b653c20"
+      }
+    }
+  ],
+  "predicate": {
+    "repository": "jhuntwork/merelinux",
+    "tree": "8eff48e75132a67127d6afda723241e9d62d9982",
+    "recipe": "desktop/libvpx",
+    "arch": "x86_64",
+    "workflow": {
+      "name": "@jeremy/mere-dev/recipe-candidate-validation",
+      "sha256": "fb03b2f3cf7af75beb34032590a24ad414a01e0d61d98d148cee4f4732e674b5",
+      "runId": "b9491523-1164-4498-8b9e-623abcae6615"
+    },
+    "validation": "passed",
+    "build": "passed",
+    "checks": {},
+    "smoke": {
+      "status": "not-required"
+    },
+    "mereSha256": "370680d814e6c28cf936341a28b75254c70fb49452b5379b1b8fd72bde72c588"
+  }
+}
