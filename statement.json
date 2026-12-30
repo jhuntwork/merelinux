@@ -1,0 +1,30 @@
+{
+  "_type": "https://in-toto.io/Statement/v1",
+  "predicateType": "https://merelinux.org/attestation/recipe-lifecycle/v1",
+  "subject": [
+    {
+      "name": "python-installer-1.1.0-1-any-b4869e6bd67da850f2ea849cb9ba80cbba55c19f051e951ff71b3a44f02bc5aa.pkg.tar.zst",
+      "digest": {
+        "sha256": "dd9eb5f1aa7e831df7be8917374ec68d4094f12f63faec92304aaa9a5f45620d"
+      }
+    }
+  ],
+  "predicate": {
+    "repository": "jhuntwork/merelinux",
+    "tree": "af72853e3cc2313ad3e7458ab51d066b91be9912",
+    "recipe": "extra/python-installer",
+    "arch": "x86_64",
+    "workflow": {
+      "name": "@jeremy/mere-dev/recipe-candidate-validation",
+      "sha256": "fb03b2f3cf7af75beb34032590a24ad414a01e0d61d98d148cee4f4732e674b5",
+      "runId": "2bd86ca1-2ca2-44ee-8c5b-a7e20d9d4adc"
+    },
+    "validation": "passed",
+    "build": "passed",
+    "checks": {},
+    "smoke": {
+      "status": "not-required"
+    },
+    "mereSha256": "370680d814e6c28cf936341a28b75254c70fb49452b5379b1b8fd72bde72c588"
+  }
+}
