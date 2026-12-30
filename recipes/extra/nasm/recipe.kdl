@@ -1,6 +1,6 @@
 recipe {
     name "nasm"
-    version "3.01"
+    version "3.02"
     release 1
     description "The Netwide Assembler, an assembler for the x86 CPU architecture"
     url "https://www.nasm.us"
@@ -14,7 +14,7 @@ recipe {
 }
 
 source "https://www.nasm.us/pub/nasm/releasebuilds/${recipe.version}/nasm-${recipe.version}.tar.xz" {
-    blake3 "68d7d5d4a40f935bde5447a11c8cfb8e80d8b8f4b58d76761d9e0e4977906b4f"
+    blake3 "2606cdb7b0655e448a37a6ac475def713a9625e04a30e554bcd37414af667961"
 }
 
 build {
