@@ -1,6 +1,6 @@
 recipe {
     name "parted"
-    version "3.7"
+    version "3.8"
     release 1
     description "Disk partition manipulation tool"
     url "https://www.gnu.org/software/parted/"
@@ -17,7 +17,7 @@ recipe {
 }
 
 source "https://ftp.gnu.org/gnu/parted/parted-${recipe.version}.tar.xz" {
-    blake3 "c3b049775d42ef4d9a7d904ad1628d3f76665d47476a6e2f8106f8cdff380689"
+    blake3 "d112a9939b591498b60b6bc76c91fc53d1ac6bd594d743cfa938215e5f93d8b6"
 }
 
 build {
