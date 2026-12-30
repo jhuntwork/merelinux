@@ -1,0 +1,13 @@
+{
+  "checks": [
+    {
+      "package": "busybox",
+      "argv": [
+        "/bin/sh",
+        "-ec",
+        "b=/bin/busybox; t=$($b mktemp -d); $b --list | $b grep -qx ash; test \"$($b sh -c 'echo \"$PS1\"')\" = '# '; test \"$(echo 'a b c' | $b awk '{print $2}')\" = b; test \"$(echo foo | $b sed 's/o/0/g')\" = f00; $b mkdir \"$t/d\" \"$t/x\"; echo hi > \"$t/d/f\"; $b tar -C \"$t\" -cf \"$t/a.tar\" d; $b tar -tf \"$t/a.tar\" | $b grep -qx d/f; $b tar -C \"$t/x\" -xf \"$t/a.tar\"; $b cmp \"$t/d/f\" \"$t/x/d/f\""
+      ],
+      "timeoutSeconds": 30
+    }
+  ]
+}
