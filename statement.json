@@ -1,0 +1,42 @@
+{
+  "_type": "https://in-toto.io/Statement/v1",
+  "predicateType": "https://merelinux.org/attestation/recipe-lifecycle/v1",
+  "subject": [
+    {
+      "name": "libpsl-0.23.3-1-x86_64-e6c26cecb33322f44b2c054a290f57eb1d6048e8083df0059e0c8d48f7054087.pkg.tar.zst",
+      "digest": {
+        "sha256": "50437bceed88cd91f6e1fe7b3f5c63786e1491cab80209c54050420bf0dfa49a"
+      }
+    },
+    {
+      "name": "libpsl-dev-0.23.3-1-x86_64-eff0cfd258cf757c1a376fff2cc9c7b917c4256002c5fa325597202d6e5e437a.pkg.tar.zst",
+      "digest": {
+        "sha256": "3de3b4da1d3f6d38c2d042c1ee0cfe3665e73e0df37d3e681ae7d6a1725cec93"
+      }
+    },
+    {
+      "name": "libpsl-tools-0.23.3-1-x86_64-25e304ed48a3c3e5eddb90f616b1b58dd1bf527771dc2d03ef1546c1f0abe69e.pkg.tar.zst",
+      "digest": {
+        "sha256": "67861503e6c03c1f634e1c4a16fe52bdcdc1ba3f0e862284805c683c90f925b9"
+      }
+    }
+  ],
+  "predicate": {
+    "repository": "jhuntwork/merelinux",
+    "tree": "073cdb67567c1a61c290f3c4924e369747866046",
+    "recipe": "core/libpsl",
+    "arch": "x86_64",
+    "workflow": {
+      "name": "@jeremy/mere-dev/recipe-candidate-validation",
+      "sha256": "fb03b2f3cf7af75beb34032590a24ad414a01e0d61d98d148cee4f4732e674b5",
+      "runId": "31cf6ae4-8786-487d-9d33-a06b1990d49f"
+    },
+    "validation": "passed",
+    "build": "passed",
+    "checks": {},
+    "smoke": {
+      "status": "not-required"
+    },
+    "mereSha256": "370680d814e6c28cf936341a28b75254c70fb49452b5379b1b8fd72bde72c588"
+  }
+}
