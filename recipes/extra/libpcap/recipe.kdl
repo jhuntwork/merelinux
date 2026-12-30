@@ -1,6 +1,6 @@
 recipe {
     name "libpcap"
-    version "1.10.7"
+    version "1.11.1"
     release 1
     description "A portable C/C++ library for network traffic capture"
     url "https://www.tcpdump.org"
@@ -18,7 +18,7 @@ recipe {
 }
 
 source "https://www.tcpdump.org/release/libpcap-${recipe.version}.tar.xz" {
-    blake3 "4ada8b2787d53978bff384baef7fc034a99c7a2a591943fe147ed7743d02a315"
+    blake3 "a9ba62a41f68583ffd62344832b6b46a492a9dbd13e55cc76bb7d7255c62a56b"
 }
 
 build {
