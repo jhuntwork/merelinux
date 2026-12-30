@@ -1,0 +1,16 @@
+{
+  "tools": [
+    "busybox"
+  ],
+  "checks": [
+    {
+      "package": "limine",
+      "argv": [
+        "/bin/sh",
+        "-ec",
+        "v=$(/usr/bin/limine version --version-only); echo \"$v\" | grep -Eq '^[0-9]+[.][0-9]+[.][0-9]+$'; d=$(/usr/bin/limine --print-datadir); test \"$d\" = /usr/share/limine; for f in BOOTX64.EFI limine-bios.sys limine-bios-cd.bin limine-bios-pxe.bin; do test -s \"$d/$f\"; done; test \"$(head -c 2 \"$d/BOOTX64.EFI\")\" = MZ; t=$(mktemp -d); cp \"$d/BOOTX64.EFI\" \"$t/a.efi\"; cp \"$d/BOOTX64.EFI\" \"$t/b.efi\"; /usr/bin/limine enroll-config \"$t/a.efi\" $(printf '%0128d' 1); /usr/bin/limine enroll-config \"$t/b.efi\" $(printf '%0128d' 2); ! cmp -s \"$t/a.efi\" \"$t/b.efi\""
+      ],
+      "timeoutSeconds": 30
+    }
+  ]
+}
