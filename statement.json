@@ -1,0 +1,30 @@
+{
+  "_type": "https://in-toto.io/Statement/v1",
+  "predicateType": "https://merelinux.org/attestation/recipe-lifecycle/v1",
+  "subject": [
+    {
+      "name": "nasm-3.02-1-x86_64-dc0a19de2cf4de819056e22d13b6df854dbbbe6f6536c84a322aef1303153383.pkg.tar.zst",
+      "digest": {
+        "sha256": "9928b4af85e979cac081edad930d832d151d96601ee41e739861d0c32cd7067a"
+      }
+    }
+  ],
+  "predicate": {
+    "repository": "jhuntwork/merelinux",
+    "tree": "962b8522f43ee0bed32e15fce6498990d4149dac",
+    "recipe": "extra/nasm",
+    "arch": "x86_64",
+    "workflow": {
+      "name": "@jeremy/mere-dev/recipe-candidate-validation",
+      "sha256": "fb03b2f3cf7af75beb34032590a24ad414a01e0d61d98d148cee4f4732e674b5",
+      "runId": "7eb71c95-892c-4a21-a53c-4f749b53dfae"
+    },
+    "validation": "passed",
+    "build": "passed",
+    "checks": {},
+    "smoke": {
+      "status": "not-required"
+    },
+    "mereSha256": "370680d814e6c28cf936341a28b75254c70fb49452b5379b1b8fd72bde72c588"
+  }
+}
