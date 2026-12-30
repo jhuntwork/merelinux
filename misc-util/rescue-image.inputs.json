@@ -30,16 +30,16 @@
     "overlay_storage": "tmpfs"
   },
   "toolchain": {
-    "mere_version": "0.23.0",
-    "mere_binary_sha256": "3250c04b7f288056f5db8860a644a17895a7dc6398ddc961e1316bfe928ea631",
+    "mere_version": "0.30.0",
+    "mere_binary_sha256": "370680d814e6c28cf936341a28b75254c70fb49452b5379b1b8fd72bde72c588",
     "source_date_epoch": 1767225600,
     "timezone": "UTC",
     "locale": "C",
     "umask": "0022"
   },
   "tool_profile": {
-    "mere_version": "0.23.0",
-    "mere_binary_sha256": "3250c04b7f288056f5db8860a644a17895a7dc6398ddc961e1316bfe928ea631",
+    "mere_version": "0.30.0",
+    "mere_binary_sha256": "370680d814e6c28cf936341a28b75254c70fb49452b5379b1b8fd72bde72c588",
     "packages": ["busybox", "parted", "e2fsprogs"],
     "commands": [
       {"name": "parted", "argv": ["/sbin/parted", "--version"]},
@@ -73,7 +73,7 @@
       "SecurityPkg/DeviceSecurity/SpdmLib/libspdm"
     ],
     "tool_profile_packages": [
-      {"name": "llvm", "version": "21.1.8-14", "archive_blake3": "98ba485cc5297ce83b4b3afc444a29fb2f33687a12ac8abf13fe973372da88ec"},
+      {"name": "llvm", "version": "22.1.8-1", "archive_blake3": "21d2dca8bf934925945365699f3fc0e8e77ec499bc459668d4dd6769c663a788"},
       {"name": "nasm", "version": "3.01-1", "archive_blake3": "6bd28b1f8cb239b1d6329bce80f857ee7db93f0de916625690a055b46b5ebcaf"},
       {"name": "flex", "version": "2.6.4-1", "archive_blake3": "087478d5a21b1a9548204b3aebdd273730cd7c5ce84e8c1c7d728aac6f8f6ee7"},
       {"name": "bison", "version": "3.8.2-1", "archive_blake3": "b3764ac1ab30566d3b80aff7736b32a799e910431e871b69bba20e0b9dcea73b"},
