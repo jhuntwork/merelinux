@@ -1,0 +1,22 @@
+Subject: ash: remove stray semicolon to fix the prompt without FANCY_PROMPT
+
+busybox 1.38.0 ends the "if" in initvar() with a semicolon when
+FEATURE_EDITING_FANCY_PROMPT is off, which this recipe's config has. The
+assignment that follows then runs for every user, so unprivileged shells
+get the root prompt "# " instead of "$ ".
+
+This is upstream commit 93bacaa19 on master, by Robert Sandholzer and
+committed by Denys Vlasenko. It is in no release yet. Drop it when the
+recipe moves to a release that has it.
+
+--- a/shell/ash.c
++++ b/shell/ash.c
+@@ -2461,7 +2461,7 @@ initvar(void)
+ #if ENABLE_FEATURE_EDITING && ENABLE_FEATURE_EDITING_FANCY_PROMPT
+ 	vps1.var_text = "PS1=\\w \\$ ";
+ #else
+-	if (!get_cached_euid(&groupinfo.euid));
++	if (!get_cached_euid(&groupinfo.euid))
+ 		vps1.var_text = "PS1=# ";
+ #endif
+ 	vp = varinit;
