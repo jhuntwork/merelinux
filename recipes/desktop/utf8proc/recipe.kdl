@@ -1,6 +1,6 @@
 recipe {
     name "utf8proc"
-    version "2.11.3"
+    version "2.12.0"
     release 1
     description "Library for processing UTF-8 encoded Unicode strings"
     url "https://juliastrings.github.io/utf8proc/"
@@ -12,7 +12,7 @@ recipe {
 }
 
 source "https://github.com/JuliaStrings/utf8proc/archive/v${recipe.version}.tar.gz" {
-    blake3 "3607ef0c754e7e77d48b02d85e50d84e41af81451b96906c99f426f9bfa958ab"
+    blake3 "095f3df764d8e73c171ef878936312eb9ffd8e3f30a9eccf1a3e92569405d6bd"
 }
 
 build {
