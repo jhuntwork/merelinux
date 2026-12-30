@@ -1,0 +1,30 @@
+{
+  "_type": "https://in-toto.io/Statement/v1",
+  "predicateType": "https://merelinux.org/attestation/recipe-lifecycle/v1",
+  "subject": [
+    {
+      "name": "dropbear-2026.95-1-x86_64-ac8eb5d8c47d7dab3569228fe65d075f53d239fe19c0d16091030f28224c1a5a.pkg.tar.zst",
+      "digest": {
+        "sha256": "83dbd8791e3e94847f549699c247ce4a46b4979092d885ed66c5d72c9b345dc6"
+      }
+    }
+  ],
+  "predicate": {
+    "repository": "jhuntwork/merelinux",
+    "tree": "db1add02b4382f98f74549b635cfd56d100fec36",
+    "recipe": "core/dropbear",
+    "arch": "x86_64",
+    "workflow": {
+      "name": "@jeremy/mere-dev/recipe-candidate-validation",
+      "sha256": "fb03b2f3cf7af75beb34032590a24ad414a01e0d61d98d148cee4f4732e674b5",
+      "runId": "0277d37f-783a-49a6-9d89-8597e3df1dd6"
+    },
+    "validation": "passed",
+    "build": "passed",
+    "checks": {},
+    "smoke": {
+      "status": "not-required"
+    },
+    "mereSha256": "370680d814e6c28cf936341a28b75254c70fb49452b5379b1b8fd72bde72c588"
+  }
+}
