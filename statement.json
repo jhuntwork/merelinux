@@ -1,0 +1,48 @@
+{
+  "_type": "https://in-toto.io/Statement/v1",
+  "predicateType": "https://merelinux.org/attestation/recipe-lifecycle/v1",
+  "subject": [
+    {
+      "name": "ca-certs-8.24.0-1-x86_64-6af7324df0cb5becc2ad22501d9bc1631288d6b4052c6dbbb08ac17525fcbae2.pkg.tar.zst",
+      "digest": {
+        "sha256": "6c71c6e4c054e54c56cb037424f7070e4238f940ee4eca2f2a94cbc0f2a4bf0f"
+      }
+    },
+    {
+      "name": "curl-8.24.0-1-x86_64-b4f2ee39b124a6d0c6e4872942e561c53322c8660970bffb8babfbe7e501412a.pkg.tar.zst",
+      "digest": {
+        "sha256": "008d7f22c2151dab8528fe909730c371d9e3a03934993a2379f1ab72ce19ac62"
+      }
+    },
+    {
+      "name": "libcurl-8.24.0-1-x86_64-d80f2db86a3179be5776085f50ec5bed3f71fe7155e81304b814ac1248162b0d.pkg.tar.zst",
+      "digest": {
+        "sha256": "b213d5620d4a836b24dd42a31bf5dd144f170fed94d41d3181392ee28deb5ee7"
+      }
+    },
+    {
+      "name": "libcurl-dev-8.24.0-1-x86_64-7ddb651edb694ea7c8b0b6503734166fe6597a6e0482bed941cc0d4f1e233282.pkg.tar.zst",
+      "digest": {
+        "sha256": "6ad486797fffc5d5234d40c7a474acc7d5edab28d7f088171f58fd6dc98f7a31"
+      }
+    }
+  ],
+  "predicate": {
+    "repository": "jhuntwork/merelinux",
+    "tree": "53543611e9eb39c0fd22d0de54c9429ff975a839",
+    "recipe": "core/curl",
+    "arch": "x86_64",
+    "workflow": {
+      "name": "@jeremy/mere-dev/recipe-candidate-validation",
+      "sha256": "fb03b2f3cf7af75beb34032590a24ad414a01e0d61d98d148cee4f4732e674b5",
+      "runId": "682df922-a595-4226-baf7-41607239a3ad"
+    },
+    "validation": "passed",
+    "build": "passed",
+    "checks": {},
+    "smoke": {
+      "status": "not-required"
+    },
+    "mereSha256": "370680d814e6c28cf936341a28b75254c70fb49452b5379b1b8fd72bde72c588"
+  }
+}
