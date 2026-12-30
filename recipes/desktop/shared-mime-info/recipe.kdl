@@ -1,6 +1,6 @@
 recipe {
     name "shared-mime-info"
-    version "2.4"
+    version "2.5.1"
     release 1
     description "Core database of common MIME types"
     url "https://gitlab.freedesktop.org/xdg/shared-mime-info"
@@ -20,7 +20,7 @@ recipe {
 }
 
 source "https://gitlab.freedesktop.org/xdg/shared-mime-info/-/archive/${recipe.version}/shared-mime-info-${recipe.version}.tar.gz" {
-    blake3 "ad130f2f923ab3d5455c643e6257abf3598339fdd134ad0fac4e5dbbbf070eb9"
+    blake3 "4fe6cc6b3b574b514f57696a1c0c70d4ef09b01d5f59e6ed9a8d333f8dc30fe1"
 }
 
 build {
@@ -28,6 +28,8 @@ build {
         meson setup build/ \
             -Dprefix=/usr \
             -Dbuildtype=release \
+            -Dbuild-spec=false \
+            -Dbuild-tests=false \
             -Dupdate-mimedb=true
         ninja -C build/
     "#
