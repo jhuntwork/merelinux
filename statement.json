@@ -1,0 +1,30 @@
+{
+  "_type": "https://in-toto.io/Statement/v1",
+  "predicateType": "https://merelinux.org/attestation/recipe-lifecycle/v1",
+  "subject": [
+    {
+      "name": "shared-mime-info-2.5.1-1-x86_64-99a5c7d51d033f5d4abaffad87d1c9fdc50886e56eeadd78f4040b3c1a090ac4.pkg.tar.zst",
+      "digest": {
+        "sha256": "39c3a994facbd0002e4e80d8d3b0d2bfb2ef86daea7bdc98b79ad48e48828126"
+      }
+    }
+  ],
+  "predicate": {
+    "repository": "jhuntwork/merelinux",
+    "tree": "a264c66805fae3ac9c6b1fff5966ce60f43c3016",
+    "recipe": "desktop/shared-mime-info",
+    "arch": "x86_64",
+    "workflow": {
+      "name": "@jeremy/mere-dev/recipe-candidate-validation",
+      "sha256": "fb03b2f3cf7af75beb34032590a24ad414a01e0d61d98d148cee4f4732e674b5",
+      "runId": "912b97fc-85f6-4def-a81b-ffab92d27664"
+    },
+    "validation": "passed",
+    "build": "passed",
+    "checks": {},
+    "smoke": {
+      "status": "not-required"
+    },
+    "mereSha256": "370680d814e6c28cf936341a28b75254c70fb49452b5379b1b8fd72bde72c588"
+  }
+}
