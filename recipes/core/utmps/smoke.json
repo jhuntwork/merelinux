@@ -1,0 +1,27 @@
+{
+  "tools": [
+    "busybox"
+  ],
+  "checks": [
+    {
+      "package": "utmps",
+      "argv": [
+        "/bin/sh",
+        "-eu",
+        "-c",
+        "R=${UTMPS_ROOT:-}; for b in utmps-utmpd utmps-wtmpd utmps-write; do test -x \"$R/sbin/$b\"; done; if out=$(\"$R/sbin/utmps-write\" 2>&1); then exit 1; fi; case \"$out\" in *\"usage: utmps-write\"*) ;; *) echo \"$out\" >&2; exit 1;; esac; if out=$(\"$R/sbin/utmps-utmpd\" 2>&1 </dev/null); then exit 1; fi; case \"$out\" in *IPCREMOTEEUID*) ;; *) echo \"$out\" >&2; exit 1;; esac; if out=$(\"$R/sbin/utmps-wtmpd\" 2>&1 </dev/null); then exit 1; fi; case \"$out\" in *IPCREMOTEEUID*) ;; *) echo \"$out\" >&2; exit 1;; esac; test ! -e \"$R/etc/s6/init-services/utmpd\"; test ! -e \"$R/etc/s6/init-services/wtmpd\""
+      ],
+      "timeoutSeconds": 30
+    },
+    {
+      "package": "utmps-dev",
+      "argv": [
+        "/bin/sh",
+        "-eu",
+        "-c",
+        "R=${UTMPS_ROOT:-}; a=\"$R/usr/lib/libutmps.a\"; test \"$(head -c 8 \"$a\")\" = \"!<arch>\"; grep -q getutxent \"$a\"; grep -q pututxline \"$a\"; grep -q \"utmps/utmpx.h\" \"$R/usr/include/utmpx.h\"; grep -q UTMPS_UT_LINESIZE \"$R/usr/include/utmps/utmpx.h\"; test -s \"$R/usr/include/utmps/utmps.h\"; test -s \"$R/usr/include/utmps/utmp.h\""
+      ],
+      "timeoutSeconds": 30
+    }
+  ]
+}
