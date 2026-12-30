@@ -1,24 +1,31 @@
 recipe {
     name "file"
-    version "5.43"
+    version "5.48"
     release 1
     description "File type identification utility and library"
     url "https://www.darwinsys.com/file/"
     licenses "BSD"
     archs "aarch64" "x86_64"
-    depends "busybox" \
+    depends "autoconf" \
+            "automake" \
+            "busybox" \
+            "libtool" \
             "llvm" \
+            "m4" \
             "make" \
             "mimalloc-dev" \
-            "musl-dev"
+            "musl-dev" \
+            "pkgconf"
 }
 
-source "https://astron.com/pub/file/file-${recipe.version}.tar.gz" {
-    blake3 "157fe3ce5dfd18bc8b4bb9fab6ca7f5c306fdc279ef59add3059e1df7b83b494"
+source "https://github.com/file/file/archive/refs/tags/FILE5_48.tar.gz" {
+    save-as "file-${recipe.version}.tar.gz"
+    blake3 "aaec734f0b6bed4a18efe0bb3752432c8887168b34beb983f4946541554edf13"
 }
 
 build {
     script r#"
+        autoreconf -i
         sed -i 's/misc/file/' configure
         LDFLAGS='--static' ./configure \
             --prefix=/usr \
