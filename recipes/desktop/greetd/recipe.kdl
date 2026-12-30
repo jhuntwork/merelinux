@@ -1,7 +1,7 @@
 recipe {
     name "greetd"
     version "0.10.3"
-    release 1
+    release 2
     description "Minimal and flexible login manager"
     url "https://git.sr.ht/~kennylevinsen/greetd"
     licenses "GPL-3.0-only"
@@ -20,7 +20,7 @@ source "https://github.com/kennylevinsen/greetd/archive/refs/tags/${recipe.versi
     save-as "greetd-${recipe.version}.tar.gz"
 }
 source "config.toml" {
-    blake3 "615946cf7a30ccd9cd69d97cfc7e910e09bc3ca7c9d1f965f7dc8709ae4e8245"
+    blake3 "dfb31c371555bb709e9b871b29a4fc20f3561341a6daff89cd68a740b10db39c"
 }
 source "pam-greetd" {
     blake3 "5a34f0b9c748bad0a6e47a50a5c8fc3cc88a26bf72ec10e504589fd3ed1dd2f0"

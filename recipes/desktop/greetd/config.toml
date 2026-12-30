@@ -7,9 +7,12 @@ switch = true
 service = "greetd"
 source_profile = true
 
-# Authenticated shell by default. Select a graphical session explicitly later.
+# Agreety starts the authenticated account's own login shell. The session
+# command runs after authentication, when greetd has set SHELL from the account,
+# so the greeter account's /bin/false shell never applies. An account with an
+# empty shell field gets /bin/sh. Select a graphical session explicitly later.
 # No initial_session: automatic login is deliberately disabled.
 [default_session]
-command = "/usr/bin/agreety --cmd /bin/sh"
+command = "/usr/bin/agreety --cmd '\"${SHELL:-/bin/sh}\" -l'"
 user = "greeter"
 service = "greetd-greeter"
