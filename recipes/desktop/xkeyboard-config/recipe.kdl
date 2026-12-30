@@ -1,6 +1,6 @@
 recipe {
     name "xkeyboard-config"
-    version "2.47"
+    version "2.49"
     release 1
     description "XKB keyboard configuration database"
     url "https://gitlab.freedesktop.org/xkeyboard-config/xkeyboard-config"
@@ -12,8 +12,8 @@ recipe {
             "python"
 }
 
-source "http://www.x.org/releases/individual/data/xkeyboard-config/xkeyboard-config-${recipe.version}.tar.xz" {
-    blake3 "d7fd87d845828dfc9251d84b6c7690a4dc969ea72e0e8d5bf868706c959d322e"
+source "https://gitlab.freedesktop.org/xkeyboard-config/xkeyboard-config/-/archive/xkeyboard-config-${recipe.version}/xkeyboard-config-xkeyboard-config-${recipe.version}.tar.gz" {
+    blake3 "2807d2e543c2c91cbfb8bf6f1de576eaa86a7210d32ce04724e3f07dbb21ce06"
 }
 
 build {
