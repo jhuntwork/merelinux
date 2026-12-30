@@ -19,7 +19,7 @@
 
 recipe {
     name "python-hatchling"
-    version "1.29.0"
+    version "1.33.0"
     release 1
     description "Modern, extensible Python build backend"
     url "https://hatch.pypa.io/latest/"
@@ -29,7 +29,7 @@ recipe {
 }
 
 source "https://files.pythonhosted.org/packages/py3/h/hatchling/hatchling-${recipe.version}-py3-none-any.whl" {
-    blake3 "e2a2af4965677b817ff464f90c0be0ac39bbb1bfac2eacd7435a845f52bfb292"
+    blake3 "476f49357baf5e39058a491a3c8e30807c4a0df9c0a04e08dfa8b32acb143aa3"
 }
 
 install {
