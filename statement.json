@@ -1,0 +1,36 @@
+{
+  "_type": "https://in-toto.io/Statement/v1",
+  "predicateType": "https://merelinux.org/attestation/recipe-lifecycle/v1",
+  "subject": [
+    {
+      "name": "parted-3.8-1-x86_64-991393a32a42ac6a4c0359b3c4834b2b2e25b66203ce15bcd46a9d56947251db.pkg.tar.zst",
+      "digest": {
+        "sha256": "6c1ba93818962f8176c588681ba8fc80cc6e8b01a25959ab0c603d319df6e7e1"
+      }
+    },
+    {
+      "name": "parted-dev-3.8-1-x86_64-85b0824190adc3c57f77fc63f871c1f3875478dbd712644a88c68b5151d5edff.pkg.tar.zst",
+      "digest": {
+        "sha256": "4979cbc2329dd28e932f300d86e3ab9538a8e1cc8561610aad0fdcc2d505bb89"
+      }
+    }
+  ],
+  "predicate": {
+    "repository": "jhuntwork/merelinux",
+    "tree": "c801d5dbe520644af8a35fc1c0364b42bce3fefe",
+    "recipe": "core/parted",
+    "arch": "x86_64",
+    "workflow": {
+      "name": "@jeremy/mere-dev/recipe-candidate-validation",
+      "sha256": "fb03b2f3cf7af75beb34032590a24ad414a01e0d61d98d148cee4f4732e674b5",
+      "runId": "3e23ba2e-6f75-476e-94ef-9c747280e020"
+    },
+    "validation": "passed",
+    "build": "passed",
+    "checks": {},
+    "smoke": {
+      "status": "not-required"
+    },
+    "mereSha256": "370680d814e6c28cf936341a28b75254c70fb49452b5379b1b8fd72bde72c588"
+  }
+}
