@@ -1,7 +1,7 @@
 recipe {
     name "dropbear"
-    version "2026.94"
-    release 5
+    version "2026.95"
+    release 1
     description "A relatively small SSH server and client"
     url "https://matt.ucc.asn.au/dropbear/dropbear.html"
     licenses "MIT"
@@ -17,7 +17,7 @@ recipe {
 }
 
 source "https://matt.ucc.asn.au/dropbear/releases/dropbear-${recipe.version}.tar.bz2" {
-    blake3 "54a203b25afcd28368bca57c922a22845426ddc0fcada3284da14d69160300e6"
+    blake3 "943a4ba37795cbdd087d42d3eb25340b7ab4ba560cae8b8fd9e17831d8d0281c"
 }
 
 prepare {
