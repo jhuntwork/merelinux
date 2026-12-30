@@ -1,6 +1,6 @@
 recipe {
     name "dinit"
-    version "0.22.1"
+    version "0.23.1"
     release 1
     description "A service manager and init system with dependency support"
     url "https://github.com/davmac314/dinit"
@@ -17,7 +17,7 @@ recipe {
 }
 
 source "https://github.com/davmac314/dinit/releases/download/v${recipe.version}/dinit-${recipe.version}.tar.xz" {
-    blake3 "865ba8b776554e9dd63b33d40a782ab4119cd76eebaec14156bad1bee0ff75d3"
+    blake3 "e87dc16e806725e593c424a29af7b4a2164f3d5d27cd11eb7cfa1915cc6ad55f"
 }
 
 build {
