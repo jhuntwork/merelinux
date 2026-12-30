@@ -1,7 +1,7 @@
 recipe {
     name "libvpx"
-    version "1.16.0"
-    release 2
+    version "1.17.0"
+    release 1
     description "WebM VP8/VP9 Codec SDK"
     url "https://www.webmproject.org/code/"
     archs "aarch64" "x86_64"
@@ -16,7 +16,7 @@ recipe {
 }
 
 source "https://github.com/webmproject/libvpx/archive/v${recipe.version}.tar.gz" {
-    blake3 "6d1e98de2e6d59909bb723032880f32c323054fd41b4aff029e8dc10f01bb349"
+    blake3 "f74d58dcdd573445571021c3ecf9ed454c9e2837d897f353cec311c017dea6df"
 }
 
 build {
