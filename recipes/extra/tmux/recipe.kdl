@@ -1,6 +1,6 @@
 recipe {
     name "tmux"
-    version "3.7"
+    version "3.8"
     release 1
     description "A terminal multiplexer"
     url "https://github.com/tmux/tmux"
@@ -17,7 +17,7 @@ recipe {
 }
 
 source "https://github.com/tmux/tmux/releases/download/${recipe.version}/tmux-${recipe.version}.tar.gz" {
-    blake3 "3bcd254d42cd0d40a0e6556c655e89c56656d393356978eb9f4bba54ba5ac243"
+    blake3 "f948bad3444dac126da9f4d9cd8ea92856dbed6bdc2435ef4053bb2113f66df4"
 }
 
 build {
