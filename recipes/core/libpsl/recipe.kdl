@@ -1,7 +1,7 @@
 recipe {
     name "libpsl"
-    version "0.21.5"
-    release 3
+    version "0.23.3"
+    release 1
     description "C library for the Public Suffix List"
     url "https://github.com/rockdaboot/libpsl"
     licenses "MIT"
@@ -15,7 +15,7 @@ recipe {
 }
 
 source "https://github.com/rockdaboot/libpsl/releases/download/${recipe.version}/libpsl-${recipe.version}.tar.gz" {
-    blake3 "75520a5e4ef205ad5fcb236075182c9e7aeb4f3122ebdb32854a14f49dc52676"
+    blake3 "a1593de3844794a223f7387eda121588b80141ee9296d0ac07996617ae225e3a"
 }
 
 build {
