@@ -1,0 +1,30 @@
+{
+  "_type": "https://in-toto.io/Statement/v1",
+  "predicateType": "https://merelinux.org/attestation/recipe-lifecycle/v1",
+  "subject": [
+    {
+      "name": "tmux-3.8-1-x86_64-03f149c3e960b9c566eba00998dcc80788adc9787934aa7af395bc25596a9e1c.pkg.tar.zst",
+      "digest": {
+        "sha256": "23bb389c86cbb3cce50fdf7e546e76287ff8620ccd22f4007822073de527c8d6"
+      }
+    }
+  ],
+  "predicate": {
+    "repository": "jhuntwork/merelinux",
+    "tree": "3d26747dda0fdbb1ce7c8f44c3b43c93aaec5dcf",
+    "recipe": "extra/tmux",
+    "arch": "x86_64",
+    "workflow": {
+      "name": "@jeremy/mere-dev/recipe-candidate-validation",
+      "sha256": "fb03b2f3cf7af75beb34032590a24ad414a01e0d61d98d148cee4f4732e674b5",
+      "runId": "fca4e3f1-bd69-45dd-8dff-395b9095d327"
+    },
+    "validation": "passed",
+    "build": "passed",
+    "checks": {},
+    "smoke": {
+      "status": "not-required"
+    },
+    "mereSha256": "370680d814e6c28cf936341a28b75254c70fb49452b5379b1b8fd72bde72c588"
+  }
+}
