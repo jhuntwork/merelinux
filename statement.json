@@ -1,0 +1,36 @@
+{
+  "_type": "https://in-toto.io/Statement/v1",
+  "predicateType": "https://merelinux.org/attestation/recipe-lifecycle/v1",
+  "subject": [
+    {
+      "name": "utf8proc-2.12.0-1-x86_64-39f6f0fa5a7cfd0d6d12dc2feeb9f30c212b12280e6c3a3b44822b1f650133eb.pkg.tar.zst",
+      "digest": {
+        "sha256": "9d1f849403dad400ad38bd6b0d28db64c1b723ec0c2a3c12c94fbafb62229120"
+      }
+    },
+    {
+      "name": "utf8proc-dev-2.12.0-1-x86_64-11ef84ccfa4c0ea19d8be53ece51d1a1bfece5c9dc6f33b14cc38cd456d50778.pkg.tar.zst",
+      "digest": {
+        "sha256": "ac07960907ebf6bc7e347ccecd39368f8ec5accadd91c91ad84f829412a05a40"
+      }
+    }
+  ],
+  "predicate": {
+    "repository": "jhuntwork/merelinux",
+    "tree": "e49f52ac08ec8df8af7ba4182a311b4402bf9d69",
+    "recipe": "desktop/utf8proc",
+    "arch": "x86_64",
+    "workflow": {
+      "name": "@jeremy/mere-dev/recipe-candidate-validation",
+      "sha256": "fb03b2f3cf7af75beb34032590a24ad414a01e0d61d98d148cee4f4732e674b5",
+      "runId": "c5bc9a61-1acf-4e11-b0c7-2ac443faaa0f"
+    },
+    "validation": "passed",
+    "build": "passed",
+    "checks": {},
+    "smoke": {
+      "status": "not-required"
+    },
+    "mereSha256": "370680d814e6c28cf936341a28b75254c70fb49452b5379b1b8fd72bde72c588"
+  }
+}
