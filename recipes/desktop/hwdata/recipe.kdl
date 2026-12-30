@@ -1,6 +1,6 @@
 recipe {
     name "hwdata"
-    version "0.410"
+    version "0.414"
     release 1
     description "Hardware identification and configuration data (pci.ids, usb.ids)"
     url "https://github.com/vcrhonek/hwdata"
@@ -10,7 +10,7 @@ recipe {
 }
 
 source "https://github.com/vcrhonek/hwdata/archive/refs/tags/v${recipe.version}.tar.gz" {
-    blake3 "546817858aabc287c742bd064e9c5cdafdc76e4a9ac91412c4460ca50c16c552"
+    blake3 "a63989770077f78e75ad2aa0e35ce4a8f6504a3c8f9d2885248e293c081b8d3b"
 }
 
 build {
