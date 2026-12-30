@@ -1,6 +1,6 @@
 recipe {
     name "xfsprogs"
-    version "7.1.1"
+    version "7.3.0"
     release 1
     description "XFS filesystem utilities"
     url "https://xfs.wiki.kernel.org"
@@ -20,7 +20,7 @@ recipe {
 }
 
 source "https://kernel.org/pub/linux/utils/fs/xfs/xfsprogs/xfsprogs-${recipe.version}.tar.xz" {
-    blake3 "4123d19783212c46ad56af0a9ec60edf7fccc30792f9dfd3a1a41577c6781603"
+    blake3 "02016cfec9caea93f3fa1eba6fd643ec35551fc1733296e0c3a54c541aaf4ffe"
 }
 
 prepare {
