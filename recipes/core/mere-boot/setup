@@ -56,7 +56,8 @@ case ${1:-} in
         chmod 0700 /root
         [ ! -r /etc/hostname ] || hostname -F /etc/hostname
         [ ! -r /etc/sysctl.conf ] || sysctl -p /etc/sysctl.conf
-        swapon -a
+        # The system can run without swap, so do not stop the boot for it.
+        swapon -a || printf 'mere-boot: configured swap could not be enabled\n' >&2
         ;;
     *)
         printf 'mere-boot: unknown setup action: %s\n' "${1:-}" >&2
