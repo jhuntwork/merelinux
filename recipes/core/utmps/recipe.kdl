@@ -1,7 +1,7 @@
 recipe {
     name "utmps"
     version "0.1.3.4"
-    release 2
+    release 3
     description "An implementation of the utmpx.h family of functions performing user accounting"
     url "http://skarnet.org/software/utmps/"
     licenses "ISC"
@@ -17,12 +17,6 @@ recipe {
 
 source "https://skarnet.org/software/utmps/utmps-${recipe.version}.tar.gz" {
     blake3 "fb6b5ca53f805741df812f92d661c2893ab73a5c418d6d63dbd2086c4fcdf385"
-}
-source "utmpd-service" {
-    blake3 "22f227d99b89ea86b3082eea7b8d37ea23575f88a185049bc782c425fb9f68ea"
-}
-source "wtmpd-service" {
-    blake3 "624958389b9e0566fa925859f4b8797e9ea4d798edadd007348e956f05088e1e"
 }
 
 build {
@@ -41,18 +35,11 @@ build {
 install {
     script r#"
         make DESTDIR="${DESTDIR}" install
-        install -d "${DESTDIR}/etc/s6/init-services/utmpd"
-        install -m 0754 "${MERE_SOURCES_DIR}/utmpd-service" "${DESTDIR}/etc/s6/init-services/utmpd/run"
-        echo 3 >"${DESTDIR}/etc/s6/init-services/utmpd/notification-fd"
-        install -d "${DESTDIR}/etc/s6/init-services/wtmpd"
-        install -m 0754 "${MERE_SOURCES_DIR}/wtmpd-service" "${DESTDIR}/etc/s6/init-services/wtmpd/run"
-        echo 3 >"${DESTDIR}/etc/s6/init-services/wtmpd/notification-fd"
     "#
 }
 
 package "utmps" {
-    files "etc/" \
-          "sbin/"
+    files "sbin/"
 }
 
 package "utmps-dev" {
