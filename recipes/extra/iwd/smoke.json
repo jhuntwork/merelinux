@@ -1,0 +1,14 @@
+{
+  "tools": ["busybox"],
+  "checks": [
+    {
+      "package": "iwd",
+      "argv": [
+        "/bin/sh",
+        "-ec",
+        "version=$(/usr/libexec/iwd --version); test -n \"$version\"; /usr/bin/iwctl --help | grep -F \"iwctl version $version\"; test -s /usr/share/dbus-1/system.d/iwd-dbus.conf"
+      ],
+      "timeoutSeconds": 10
+    }
+  ]
+}
