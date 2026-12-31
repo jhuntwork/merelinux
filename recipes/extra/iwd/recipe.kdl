@@ -1,0 +1,55 @@
+recipe {
+    name "iwd"
+    version "3.12"
+    release 1
+    description "Wireless daemon for Linux and the iwctl command-line client"
+    url "https://iwd.wiki.kernel.org/"
+    licenses "LGPL-2.1-or-later"
+    archs "aarch64" "x86_64"
+    depends "busybox" \
+            "libncurses-dev" \
+            "linux-headers" \
+            "llvm" \
+            "make" \
+            "mimalloc-dev" \
+            "musl-dev" \
+            "pkgconf" \
+            "readline-dev"
+}
+
+source "https://www.kernel.org/pub/linux/network/wireless/iwd-${recipe.version}.tar.xz" {
+    blake3 "da5091d97e75b60ab2af676089f1cc9fe802fcb1753aca8152a1e420c27e7f0c"
+}
+
+build {
+    script r#"
+        # readline.pc requires ncurses.pc, which Mere's ncurses does not ship.
+        READLINE_CFLAGS=-I/usr/include READLINE_LIBS="-lreadline -lncursesw" \
+        ./configure \
+            --prefix=/usr \
+            --localstatedir=/var \
+            --with-dbus-datadir=/usr/share \
+            --disable-systemd-service \
+            --disable-monitor
+        make
+    "#
+}
+
+install {
+    script r#"
+        make DESTDIR="${DESTDIR}" install
+    "#
+}
+
+package "iwd" {
+    files "usr/libexec/iwd" \
+          "usr/bin/iwctl" \
+          "usr/share/dbus-1/system.d/iwd-dbus.conf" \
+          "usr/share/man/"
+
+    service "iwd" {
+        type "daemon"
+        command "/usr/libexec/iwd"
+        depends-on "dbus"
+    }
+}
