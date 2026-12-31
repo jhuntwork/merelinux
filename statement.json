@@ -1,0 +1,40 @@
+{
+  "_type": "https://in-toto.io/Statement/v1",
+  "predicateType": "https://merelinux.org/attestation/recipe-lifecycle/v1",
+  "subject": [
+    {
+      "name": "iwd-3.12-1-x86_64-a860289d0e0abcc262b3c01fab79e28bcbde0a0c05ed01e6b572279d47df0d92.pkg.tar.zst",
+      "digest": {
+        "sha256": "427a9a2f1347444b64dd48bc8f91173d5c29413c68b72464e813aa468fe82d35"
+      }
+    }
+  ],
+  "predicate": {
+    "repository": "jhuntwork/merelinux",
+    "tree": "c4e2d2ce82e13748bd986d3b575ad63f5d43c886",
+    "recipe": "extra/iwd",
+    "arch": "x86_64",
+    "workflow": {
+      "name": "@jeremy/mere-dev/recipe-candidate-validation",
+      "sha256": "fb03b2f3cf7af75beb34032590a24ad414a01e0d61d98d148cee4f4732e674b5",
+      "runId": "91ea3a19-1aec-45e2-9eea-e876f18a1f71"
+    },
+    "validation": "passed",
+    "build": "passed",
+    "checks": {},
+    "smoke": {
+      "status": "passed",
+      "runner": "recipe-smoke",
+      "packages": [
+        {
+          "package": "iwd",
+          "archive": "iwd-3.12-1-x86_64-a860289d0e0abcc262b3c01fab79e28bcbde0a0c05ed01e6b572279d47df0d92.pkg.tar.zst",
+          "archiveSha256": "427a9a2f1347444b64dd48bc8f91173d5c29413c68b72464e813aa468fe82d35"
+        }
+      ],
+      "runnerSha256": "d03b732521af4776d2e171618fafca43c3f7479e1039024c59ed4592698b467c",
+      "dependencyManifestSha256": "86c301f9b06eca06d6b88bb969b1d65c6c5efc53be67bb9343164b220197182e"
+    },
+    "mereSha256": "370680d814e6c28cf936341a28b75254c70fb49452b5379b1b8fd72bde72c588"
+  }
+}
