@@ -10,9 +10,9 @@ The assembler is deliberately fail-closed. It requires the fixed inputs in
 image tools, and two clean-build comparisons. A single build cannot be reported
 as reproducible.
 
-The selected Mere version is `0.23.0` throughout the image-tool profile and
+The selected Mere version is `0.30.0` throughout the image-tool profile and
 binary input. The pinned x86_64 Mere binary SHA-256 is
-`3250c04b7f288056f5db8860a644a17895a7dc6398ddc961e1316bfe928ea631`.
+`370680d814e6c28cf936341a28b75254c70fb49452b5379b1b8fd72bde72c588`.
 The rescue package set is rolling: the profile names packages without versions,
 and `mere profile apply` refreshes the configured repository before resolving
 the latest x86_64 artifacts. The realized profile records the versions and
@@ -45,17 +45,17 @@ reuse an unrelated shell root, and do not run `mere-dev` inside `mere-shell`:
 
 ```sh
 export SWAMP_REPO=/home/jeremy/swamp-workspace
-swamp behavior create @jeremy/mere-dev mere-rescue-dev-023 \
+swamp behavior create @jeremy/mere-dev mere-rescue-dev-030 \
   --repo-dir "$SWAMP_REPO" \
-  --global-arg mereVersion=0.23.0 \
-  --global-arg mereRoot="$PWD/.swamp/mere-rescue-dev-023/root"
-swamp behavior create @jeremy/mere-shell mere-rescue-shell-023 \
+  --global-arg mereVersion=0.30.0 \
+  --global-arg mereRoot="$PWD/.swamp/mere-rescue-dev-030/root"
+swamp behavior create @jeremy/mere-shell mere-rescue-shell-030 \
   --repo-dir "$SWAMP_REPO" \
-  --global-arg mereVersion=0.23.0 \
-  --global-arg mereRoot="$PWD/.swamp/mere-rescue-dev-023/root"
-swamp behavior create @jeremy/mere-shell mere-rescue-tools-023-hoststore \
+  --global-arg mereVersion=0.30.0 \
+  --global-arg mereRoot="$PWD/.swamp/mere-rescue-dev-030/root"
+swamp behavior create @jeremy/mere-shell mere-rescue-tools-030-hoststore \
   --repo-dir "$SWAMP_REPO" \
-  --global-arg mereVersion=0.23.0 \
+  --global-arg mereVersion=0.30.0 \
   --global-arg mereRoot=/ \
   --global-arg useHostStore=true
 ```
@@ -114,13 +114,13 @@ Run the profile smoke with an explicit package list and exact argv:
 
 ```sh
 misc-util/rescue-image-build --tool-profile-smoke \
-  --tool-shell-behavior mere-rescue-tools-023-hoststore \
+  --tool-shell-behavior mere-rescue-tools-030-hoststore \
   --swamp-repo-dir "$SWAMP_REPO"
 ```
 
 The `useHostStore=true` binding must use `mereRoot=/` (an empty
 `mereRoot` is also accepted by `@jeremy/mere-shell` 2026.11.04.2). This is
-different from the isolated `mere-rescue-tools-023` binding, which keeps its
+different from the isolated `mere-rescue-tools-030` binding, which keeps its
 own dedicated root for recipe and development work. The published extension
 maps `/` to the host Mere tree and exposes its existing `/mere/store`; it does
 not create the legacy self-referential store symlink. The host Mere store must
@@ -133,7 +133,7 @@ in the pinned e2fsprogs package, so that one command records
 A Swamp wrapper can report `status: succeeded` while this resource still has
 `success: false`; inspect the resource fields before treating smoke as valid.
 On this host, the current Swamp worker is rootless and cannot mount the host
-Mere tree for namespace execution, so the published binding reaches Mere 0.23.0
+Mere tree for namespace execution, so the published binding reaches Mere 0.30.0
 but the namespace launcher returns `/bin/sh` not found. The profile itself is
 valid: Mere's profile is a symlink-tree projection under
 `<root>/mere/profiles/<name>/root`, and its package links intentionally target
@@ -145,17 +145,17 @@ remains separate evidence for package contents.
 ### Direct named profile validation
 
 For host-side validation, create and apply the named profile with the pinned
-Mere 0.23 binary in a mount-capable environment:
+Mere 0.30 binary in a mount-capable environment:
 
 ```sh
-mere --root / profile create mere-rescue-tools-023-hoststore
+mere --root / profile create mere-rescue-tools-030-hoststore
 mere --root / profile apply "$PWD/.swamp/mere-shell/profiles/profile.kdl" \
-  --profile mere-rescue-tools-023-hoststore
-mere --root / profile packages --profile mere-rescue-tools-023-hoststore
+  --profile mere-rescue-tools-030-hoststore
+mere --root / profile packages --profile mere-rescue-tools-030-hoststore
 ```
 
 Mere records the active profile root at
-`/mere/profiles/mere-rescue-tools-023-hoststore/root`. Set
+`/mere/profiles/mere-rescue-tools-030-hoststore/root`. Set
 `TOOL_PROFILE_ROOT` to that recorded root and invoke the required binaries by
 their profile-root paths when testing the host-side boundary, for example
 `$TOOL_PROFILE_ROOT/sbin/parted`, `$TOOL_PROFILE_ROOT/sbin/mkfs.vfat`,
@@ -210,28 +210,67 @@ unpinned submodule heads or host firmware.
 
 The assembler installs the dinit service profile from
 `misc-util/rescue-services` under `/etc/dinit.d/`, and audits `/boot/config`.
-The OVMF build uses a dedicated Mere 0.23 profile containing `llvm`, `nasm`,
+The OVMF build uses a dedicated Mere 0.30 profile containing `llvm`, `nasm`,
 `flex`, `bison`, `make`, `m4`, and `util-linux-libs-dev`. Its recorded root is
-`/mere/profiles/mere-rescue-ovmf-023/root`; the active package versions and
+`/mere/profiles/mere-rescue-ovmf-030/root`; the active package versions and
 content hashes are written into the firmware manifest. The profile supplies
 Clang/Clang++, NASM, Make, Flex, Bison, m4, Python, and the UUID development
 headers. ACPICA iasl is built from
 the separately pinned ACPICA source archive above.
 
+Create the OVMF profile before preparing inputs. It pins every package except
+`llvm`, which tracks the repository: pinning an older `llvm` makes Mere install
+two `libcxx` versions that ship the same files, and activation fails. The
+pinned `llvm` version and archive hash in `rescue-image.inputs.json` record
+what the last build used.
+
+```sh
+mere --root / profile create mere-rescue-ovmf-030
+cat > ovmf-profile.kdl <<'EOF'
+profile {
+  package "llvm"
+  package "nasm" version="3.01-1"
+  package "flex" version="2.6.4-1"
+  package "bison" version="3.8.2-1"
+  package "make" version="4.4.1-3"
+  package "m4" version="1.4.21-1"
+  package "util-linux-libs-dev" version="2.42.2-1"
+}
+EOF
+mere --root / profile apply ovmf-profile.kdl --profile mere-rescue-ovmf-030
+```
+
+Both commands run as root. `--include-fixture` on the preparation step is
+required for `--compare`:
+
 ```sh
 misc-util/rescue-image-build --prepare-generated-inputs --pull-packages \
+  --include-fixture \
   --mere-dev-root "$MERE_ROOT" \
   --mere-binary "$MERE_BINARY" \
-  --mere-version 0.23.0 \
+  --mere-version 0.30.0 \
   --tool-profile-root "$TOOL_PROFILE_ROOT" \
-  --ovmf-tool-profile-root /mere/profiles/mere-rescue-ovmf-023/root \
+  --ovmf-tool-profile-root /mere/profiles/mere-rescue-ovmf-030/root \
   --output-dir out/rescue-image
 misc-util/rescue-image-build --build \
   --mere-dev-root "$MERE_ROOT" \
   --mere-binary "$MERE_BINARY" \
-  --mere-version 0.23.0 \
+  --mere-version 0.30.0 \
   --tool-profile-root "$TOOL_PROFILE_ROOT" \
   --root-tree out/rescue-image/generated-inputs/rescue-root \
+  --kernel out/rescue-image/generated-inputs/rescue-root/boot/vmlinux \
+  --limine-efi out/rescue-image/generated-inputs/limine.efi \
+  --package-manifest out/rescue-image/generated-inputs/package-manifest.json \
+  --firmware-manifest out/rescue-image/generated-inputs/firmware-manifest.json \
+  --output-dir out/rescue-image
+misc-util/rescue-image-build --build --compare \
+  --mere-dev-root "$MERE_ROOT" \
+  --mere-binary "$MERE_BINARY" \
+  --mere-version 0.30.0 \
+  --tool-profile-root "$TOOL_PROFILE_ROOT" \
+  --root-tree out/rescue-image/generated-inputs/rescue-root \
+  --fixture-root-tree out/rescue-image/generated-inputs/fixture-root \
+  --fixture-esp-tree out/rescue-image/generated-inputs/fixture-esp \
   --kernel out/rescue-image/generated-inputs/rescue-root/boot/vmlinux \
   --limine-efi out/rescue-image/generated-inputs/limine.efi \
   --package-manifest out/rescue-image/generated-inputs/package-manifest.json \
@@ -248,9 +287,9 @@ A representative package manifest has this shape:
 ```json
 {
   "mere": {
-    "version": "0.23.0",
+    "version": "0.30.0",
     "binary_blake3": "<mere-binary-hash>",
-    "binary_sha256": "3250c04b7f288056f5db8860a644a17895a7dc6398ddc961e1316bfe928ea631",
+    "binary_sha256": "370680d814e6c28cf936341a28b75254c70fb49452b5379b1b8fd72bde72c588",
     "repository_snapshot": "<snapshot>"
   },
   "requested_packages": ["busybox", "curl", "dinit", "e2fsprogs", "linux", "limine", "mdevd", "parted"],
