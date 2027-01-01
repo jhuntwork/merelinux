@@ -1,0 +1,14 @@
+{
+  "tools": ["busybox"],
+  "checks": [
+    {
+      "package": "tailscale",
+      "argv": [
+        "/bin/sh",
+        "-ec",
+        "d=$(mktemp -d); export HOME=\"$d\"; /usr/bin/tailscaled --tun=userspace-networking --state=mem: --statedir=\"$d\" --socket=\"$d/s\" --port=0 >\"$d/log\" 2>&1 & pid=$!; trap 'kill $pid' EXIT; i=0; until /usr/bin/tailscale --socket=\"$d/s\" status --json >\"$d/status\" 2>/dev/null; do i=$((i+1)); test $i -lt 20; sleep 1; done; grep -q '\"BackendState\": \"NeedsLogin\"\\|\"BackendState\": \"NoState\"' \"$d/status\""
+      ],
+      "timeoutSeconds": 40
+    }
+  ]
+}

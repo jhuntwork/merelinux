@@ -1,0 +1,69 @@
+recipe {
+    name "tailscale"
+    version "1.106.6"
+    release 1
+    description "Mesh VPN daemon and command-line client built on WireGuard"
+    url "https://tailscale.com"
+    licenses "BSD-3-Clause"
+    archs "aarch64" "x86_64"
+    depends "busybox" \
+            "ca-certs" \
+            "go"
+    env CGO_ENABLED="0" GOTOOLCHAIN="local" GOFLAGS="-mod=readonly -modcacherw"
+}
+
+source "https://github.com/tailscale/tailscale/archive/refs/tags/v${recipe.version}.tar.gz" {
+    blake3 "b4888a5aaddcfc0a0d556e5a0e687ed2cca2ca52d97a528cc569a29a76771e24"
+}
+
+prepare {
+    script r#"
+        # Dependencies remain pinned by go.mod/go.sum; do not rewrite either.
+        go mod download
+    "#
+}
+
+build {
+    script r#"
+        # The tarball has no git history to derive the version from. This is the
+        # commit the release tag points to; update it with the version.
+        export TS_VERSION_GIT_HASH="bd219a1824803eebe7d61aa7454d94c684f2d22d"
+        export TS_VERSION_LONG="${recipe.version}-t$(echo "$TS_VERSION_GIT_HASH" | cut -c1-9)"
+        mkdir -p out
+        sh ./build_dist.sh --strip -o out/ ./cmd/tailscale ./cmd/tailscaled
+    "#
+}
+
+check {
+    script r#"
+        test "$(out/tailscale version | head -n1)" = "${recipe.version}"
+        test "$(out/tailscaled --version | head -n1)" = "${recipe.version}"
+    "#
+}
+
+install {
+    script r#"
+        install -Dm755 out/tailscale "${DESTDIR}/usr/bin/tailscale"
+        install -Dm755 out/tailscaled "${DESTDIR}/usr/bin/tailscaled"
+        install -Dm644 LICENSE "${DESTDIR}/usr/share/licenses/tailscale/LICENSE"
+
+        out/tailscale completion bash | install -Dm644 /dev/stdin "${DESTDIR}/etc/bash_completion.d/tailscale"
+        out/tailscale completion fish | install -Dm644 /dev/stdin "${DESTDIR}/usr/share/fish/vendor_completions.d/tailscale.fish"
+        out/tailscale completion zsh | install -Dm644 /dev/stdin "${DESTDIR}/usr/share/zsh/site-functions/_tailscale"
+    "#
+}
+
+package "tailscale" {
+    files "usr/bin/" \
+          "usr/share/licenses/tailscale/" \
+          "etc/bash_completion.d/" \
+          "usr/share/fish/" \
+          "usr/share/zsh/"
+
+    service "tailscaled" {
+        type "daemon"
+        command "/usr/bin/tailscaled" "--port=41641"
+        // Not "network": tailscaled waits for connectivity by itself.
+        depends-on "sysinit"
+    }
+}
